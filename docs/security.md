@@ -13,8 +13,8 @@ year, and whenever the site starts to collect something new or adds an outside s
 | Risk | Measure |
 | --- | --- |
 | Someone takes over a player | 128-bit random player number in a `Secure`, `HttpOnly`, `SameSite=Lax` cookie |
-| Guessing save codes | Five random words (about 42 bits), Turnstile, and five tries a minute per address |
-| A leaked database | Save codes are stored hashed; no names, emails or addresses are held. Player numbers in it work as sign-ins, so a leak means replacing them |
+| Guessing save codes | Five random words (about 43 bits), Turnstile, and five tries a minute per address |
+| A leaked database | No names, emails or addresses are held. Save codes are hashed, but 43 bits can be searched by someone holding the database, and player numbers work as sign-ins: treat a leak as exposing every player, and replace numbers and codes |
 | Personal details typed into the game | No free text is stored; names come from fixed lists, and the server refuses anything else |
 | Injected or third-party scripts | Content Security Policy in `public/_headers` allows only the site and Cloudflare Turnstile |
 | Addresses ending up in logs | Workers Logs are off; the Worker logs no requests; Turnstile is not sent the address |

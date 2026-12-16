@@ -26,7 +26,7 @@ export function Privacy({ onBack }: { onBack: () => void }) {
       <ul>
         <li>A random player number, kept in a cookie in your browser so the game knows who is playing.</li>
         <li>The made-up player name.</li>
-        <li>A five-word save code, stored only in a scrambled form we cannot read back.</li>
+        <li>A five-word save code, stored by us only in a scrambled form.</li>
         <li>Lessons played, scores, stars, goals and badges, and when they happened.</li>
         <li>
           The keys pressed during a lesson and their timing, to work out speed and accuracy. These are deleted after{' '}
