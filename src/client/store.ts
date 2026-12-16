@@ -5,6 +5,8 @@ import type { Keystroke } from '../shared/typing';
 export interface PendingRun {
   /** Set once the server has issued the run, so a resend finishes that run and no second one. */
   runId?: string;
+  /** The server's signature for a ranked run; a run without one counts for progress only. */
+  token?: string;
   lessonId: string;
   passageId: string;
   keystrokes: Keystroke[];

@@ -4,6 +4,7 @@ import type { Lesson } from '../shared/definitions';
 import { SITE } from '../shared/site';
 import { call } from './api';
 import { Home } from './Home';
+import { Leaderboard } from './Leaderboard';
 import { Play } from './Play';
 import { Privacy } from './Privacy';
 import { Restore } from './Restore';
@@ -17,6 +18,7 @@ type Screen =
   | { name: 'code'; code: string }
   | { name: 'restore' }
   | { name: 'home' }
+  | { name: 'board' }
   | { name: 'play'; lesson: Lesson; round: number };
 
 export function App() {
@@ -128,8 +130,11 @@ export function App() {
             profile={profile}
             onPlay={(lesson) => setScreen({ name: 'play', lesson, round: 0 })}
             onRestore={() => setScreen({ name: 'restore' })}
+            onBoard={() => setScreen({ name: 'board' })}
           />
         );
+      case 'board':
+        return <Leaderboard nickname={profile?.nickname} onBack={home} />;
       case 'play':
         return (
           <Play
@@ -139,6 +144,7 @@ export function App() {
             onFinished={finished}
             onLeave={home}
             onAgain={() => setScreen({ ...screen, round: screen.round + 1 })}
+            onBoard={() => setScreen({ name: 'board' })}
           />
         );
     }

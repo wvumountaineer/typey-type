@@ -5,12 +5,16 @@ import { bodyLimit } from 'hono/body-limit';
 import { getCookie, setCookie } from 'hono/cookie';
 import { createMiddleware } from 'hono/factory';
 import { starsFor } from '../shared/awards';
+import { boardsFor, isBoardId } from '../shared/boards';
 import { findLesson } from '../shared/definitions';
 import { isNickname, normalizeSaveCode, randomSaveCode } from '../shared/names';
 import { isKeystrokeLog, replay } from '../shared/typing';
+import { outlastsServer, suspicions } from './checks';
 import { cleanUp } from './cleanup';
 import type { Env } from './env';
+import { enter, ownRank, topEntries } from './leaderboard';
 import { award, readProgress } from './progress';
+import { isRunToken, signRun } from './run-token';
 import { lessonProgress, players, runs } from './schema';
 import { passesTurnstile } from './turnstile';
 
@@ -60,12 +64,31 @@ const signedIn = createMiddleware<App>(async (c, next) => {
   await next();
 });
 
+const tooMany = (c: Context<App>) => c.json({ error: 'too-many-tries' }, 429);
+
+/** The address is only the limiter's counting key; it is never stored or logged. */
+const addressKey = (c: Context<App>) => c.req.header('cf-connecting-ip') ?? 'local';
+
+const addressLimit = createMiddleware<App>(async (c, next) => {
+  const { success } = await c.env.ADDRESS_LIMITER.limit({ key: addressKey(c) });
+  if (!success) return tooMany(c);
+  await next();
+});
+
+/** Counted apart for each action, so reading the board never uses up a player's runs. */
+const playerLimit = (action: string) =>
+  createMiddleware<App>(async (c, next) => {
+    const { success } = await c.env.PLAYER_LIMITER.limit({ key: `${action}:${c.get('player').id}` });
+    if (!success) return tooMany(c);
+    await next();
+  });
+
 const app = new Hono<App>().basePath('/api');
 
 app.use(bodyLimit({ maxSize: 64 * 1024 }));
 app.use(async (c, next) => {
   await next();
-  c.header('Cache-Control', 'no-store');
+  if (!c.res.headers.has('Cache-Control')) c.header('Cache-Control', 'no-store');
 });
 
 app.get('/health', async (c) => {
@@ -93,9 +116,8 @@ app.post('/players', async (c) => {
 });
 
 app.post('/players/restore', async (c) => {
-  // The address is only the limiter's counting key; it is never stored or logged.
-  const { success } = await c.env.RESTORE_LIMITER.limit({ key: c.req.header('cf-connecting-ip') ?? 'local' });
-  if (!success) return c.json({ error: 'too-many-tries' }, 429);
+  const { success } = await c.env.RESTORE_LIMITER.limit({ key: addressKey(c) });
+  if (!success) return tooMany(c);
 
   const body = await readBody(c);
   if (!(await passesTurnstile(c.env, body.turnstileToken))) return c.json({ error: 'bot-check-failed' }, 403);
@@ -122,7 +144,7 @@ app.get('/me', signedIn, async (c) => {
   return c.json({ nickname: player.nickname, progress });
 });
 
-app.post('/runs', signedIn, async (c) => {
+app.post('/runs', addressLimit, signedIn, playerLimit('start'), async (c) => {
   const body = await readBody(c);
   const lesson = typeof body.lessonId === 'string' ? findLesson(body.lessonId) : undefined;
   if (!lesson) return c.json({ error: 'unknown-lesson' }, 400);
@@ -133,19 +155,19 @@ app.post('/runs', signedIn, async (c) => {
       : lesson.passages.find((candidate) => candidate.id === body.passageId);
   if (!passage) return c.json({ error: 'unknown-passage' }, 400);
 
-  const runId = newId();
-  await drizzle(c.env.DB).insert(runs).values({
-    id: runId,
-    playerId: c.get('player').id,
-    lessonId: lesson.id,
-    passageId: passage.id,
-    startedAt: Date.now(),
-    status: 'started',
-  });
-  return c.json({ runId, passageId: passage.id }, 201);
+  const run = { id: newId(), playerId: c.get('player').id, passageId: passage.id, startedAt: Date.now() };
+  await drizzle(c.env.DB)
+    .insert(runs)
+    .values({ ...run, lessonId: lesson.id, status: 'started' });
+  // Ranked only when the server chose the passage and a person asked: a run already typed cannot be
+  // timed against the server's clock. An unranked run still counts for the player's own progress.
+  const secret = c.env.RUN_TOKEN_SECRET;
+  const ranked = body.passageId === undefined && secret && (await passesTurnstile(c.env, body.turnstileToken));
+  const token = ranked ? await signRun(secret, run) : undefined;
+  return c.json({ runId: run.id, passageId: passage.id, token }, 201);
 });
 
-app.post('/runs/:id/finish', signedIn, async (c) => {
+app.post('/runs/:id/finish', addressLimit, signedIn, playerLimit('finish'), async (c) => {
   const db = drizzle(c.env.DB);
   const playerId = c.get('player').id;
   const runId = c.req.param('id');
@@ -157,16 +179,34 @@ app.post('/runs/:id/finish', signedIn, async (c) => {
   if (!run) return c.json({ error: 'unknown-run' }, 404);
 
   const now = Date.now();
+  const { keystrokes, token } = await readBody(c);
+  const ranked = await isRunToken(c.env.RUN_TOKEN_SECRET, run, token);
+  if (token !== undefined && !ranked) return c.json({ error: 'bad-run-token' }, 403);
+  // A token is good for one finish. Awarding again repairs a first finish that stopped half way.
+  const used = async () => {
+    await award(db, playerId, runId, now);
+    return c.json({ error: 'run-used' }, 409);
+  };
+  if (ranked && run.status !== 'started') return used();
+
   if (run.status === 'started') {
-    const { keystrokes } = await readBody(c);
     const passage = findLesson(run.lessonId)?.passages.find((candidate) => candidate.id === run.passageId);
     const result = passage && isKeystrokeLog(keystrokes) ? replay(passage.text, keystrokes) : null;
-    if (!result) return c.json({ error: 'bad-keystrokes' }, 422);
+    if (!passage || !result || !isKeystrokeLog(keystrokes)) return c.json({ error: 'bad-keystrokes' }, 422);
+    if (ranked && outlastsServer(keystrokes, now - run.startedAt)) {
+      return c.json({ error: 'log-too-long' }, 422);
+    }
 
     const stars = starsFor(result.accuracy);
-    // One transaction, and both statements act only while the run is unfinished, so two finishes
+    const flags = ranked ? suspicions(keystrokes, result) : [];
+    const entries = ranked
+      ? boardsFor(run.lessonId, run.startedAt).map((board) =>
+          enter(db, board, runId, result.score, flags.length > 0, now),
+        )
+      : [];
+    // One transaction, and every statement acts only while the run is unfinished, so two finishes
     // arriving together count the run once.
-    await db.batch([
+    const results = await db.batch([
       db
         .insert(lessonProgress)
         .select(
@@ -189,6 +229,7 @@ app.post('/runs/:id/finish', signedIn, async (c) => {
             completedAt: sql`coalesce(${lessonProgress.completedAt}, excluded.completed_at)`,
           },
         }),
+      ...entries,
       db
         .update(runs)
         .set({
@@ -198,9 +239,13 @@ app.post('/runs/:id/finish', signedIn, async (c) => {
           accuracy: result.accuracy,
           score: result.score,
           keystrokes: JSON.stringify(keystrokes),
+          flags: flags.length > 0 ? flags.join(',') : null,
         })
-        .where(and(eq(runs.id, runId), eq(runs.status, 'started'))),
+        .where(and(eq(runs.id, runId), eq(runs.status, 'started')))
+        .returning({ id: runs.id }),
     ]);
+    // Another finish of this ranked run got there between the read above and this write.
+    if (ranked && (results.at(-1) as unknown[]).length === 0) return used();
   }
 
   await award(db, playerId, runId, now);
@@ -209,6 +254,26 @@ app.post('/runs/:id/finish', signedIn, async (c) => {
     result: { wpm: saved!.wpm, accuracy: saved!.accuracy, score: saved!.score },
     progress: await readProgress(db, playerId, now),
   });
+});
+
+app.get('/leaderboard/:board', addressLimit, async (c) => {
+  const board = c.req.param('board');
+  if (!isBoardId(board)) return c.json({ error: 'unknown-board' }, 404);
+  // Keyed without the query string, so adding one cannot force a database read. The cache works on
+  // the custom domain only.
+  const key = new URL(`/api/leaderboard/${board}`, c.req.url).href;
+  const cached = await caches.default.match(key);
+  if (cached) return new Response(cached.body, cached);
+  const response = c.json({ entries: await topEntries(drizzle(c.env.DB), board) });
+  response.headers.set('Cache-Control', 'public, max-age=0, s-maxage=60');
+  await caches.default.put(key, response.clone());
+  return response;
+});
+
+app.get('/leaderboard/:board/me', addressLimit, signedIn, playerLimit('rank'), async (c) => {
+  const board = c.req.param('board');
+  if (!isBoardId(board)) return c.json({ error: 'unknown-board' }, 404);
+  return c.json(await ownRank(drizzle(c.env.DB), board, c.get('player').id));
 });
 
 app.notFound((c) => c.json({ error: 'not-found' }, 404));

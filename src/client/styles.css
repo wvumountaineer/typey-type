@@ -71,4 +71,10 @@ progress { width: 100%; accent-color: var(--accent); }
 .stats dt { color: var(--muted); font-size: 0.9rem; }
 .stats dd { margin: 0; font-size: 2rem; font-weight: 700; }
 .code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 1.4rem; font-weight: 600; }
+.board { width: 100%; border-collapse: collapse; background: var(--panel); }
+.board th, .board td { border-bottom: 1px solid var(--line); padding: 0.5rem 0.75rem; text-align: left; }
+.board :is(th, td):last-child { text-align: right; }
+.board :is(th, td):first-child { width: 4rem; }
+.board .mine { font-weight: 700; box-shadow: inset 0 0 0 2px var(--accent); }
+.own-rank { font-weight: 600; }
 .prose { padding-bottom: 2rem; }

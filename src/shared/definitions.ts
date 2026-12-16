@@ -62,6 +62,12 @@ export const GOALS: Goal[] = [
   { id: 'weekly-10-runs', title: 'Finish 10 lessons this week', period: 'week', target: 10, minAccuracy: 0 },
 ];
 
+/**
+ * The leaderboards a ranked run counts on: one for all time, one per week and one per lesson can be
+ * combined. Each extra kind costs more database writes per run.
+ */
+export const BOARD_KINDS: ('all-time' | 'week' | 'lesson')[] = ['all-time'];
+
 export interface Stats {
   runs: number;
   lessonsCompleted: number;

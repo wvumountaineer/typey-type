@@ -13,6 +13,7 @@ year, and whenever the site starts to collect something new or adds an outside s
 | Risk | Measure |
 | --- | --- |
 | Someone takes over a player | 128-bit random player number in a `Secure`, `HttpOnly`, `SameSite=Lax` cookie |
+| Faked leaderboard scores | The server scores the keys itself against a signed, single-use run, checks its own clock, speed and key timing, limits requests per player and per address, and keeps suspicious runs off the board until reviewed. A careful script that types like a person can still pass |
 | Guessing save codes | Five random words (about 43 bits), Turnstile, and five tries a minute per address |
 | A leaked database | No names, emails or addresses are held. Save codes are hashed, but 43 bits can be searched by someone holding the database, and player numbers work as sign-ins: treat a leak as exposing every player, and replace numbers and codes |
 | Personal details typed into the game | No free text is stored; names come from fixed lists, and the server refuses anything else |

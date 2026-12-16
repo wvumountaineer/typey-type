@@ -26,11 +26,14 @@ export function Privacy({ onBack }: { onBack: () => void }) {
       <ul>
         <li>A random player number, kept in a cookie in your browser so the game knows who is playing.</li>
         <li>The made-up player name.</li>
+        <li>
+          The best score of each player on the world leaderboard. Anyone can see the made-up player name and that score.
+        </li>
         <li>A five-word save code, stored by us only in a scrambled form.</li>
         <li>Lessons played, scores, stars, goals and badges, and when they happened.</li>
         <li>
-          The keys pressed during a lesson and their timing, to work out speed and accuracy. These are deleted after{' '}
-          {KEYSTROKE_DAYS} days.
+          The keys pressed during a lesson and their timing, to work out speed and accuracy and to check that a person
+          typed them. These are deleted after {KEYSTROKE_DAYS} days.
         </li>
       </ul>
       <p>The browser also keeps its own copy of the player name, save code and progress, so play continues offline.</p>
@@ -38,7 +41,8 @@ export function Privacy({ onBack }: { onBack: () => void }) {
       <h2>Why, and what we do not do</h2>
       <p>
         The player number is a persistent identifier. We collect it only to support the internal operations of this
-        site: remembering who is playing, saving progress, awarding goals and badges, and keeping the game secure.
+        site: remembering who is playing, saving progress, awarding goals and badges, ranking scores, and keeping the
+        game secure and fair.
         Because of that, the US Children&apos;s Online Privacy Protection Rule does not require parental consent for it
         (16 CFR 312.5(c)(7)).
       </p>
@@ -49,9 +53,10 @@ export function Privacy({ onBack }: { onBack: () => void }) {
 
       <h2>Services we rely on</h2>
       <p>
-        Cloudflare hosts the game. It handles your internet (IP) address to deliver pages and to limit repeated guesses
-        of save codes; we do not store or log it. When a player is created or restored, Cloudflare Turnstile checks
-        that a person, not a program, is asking, using information from the browser.
+        Cloudflare hosts the game. It handles your internet (IP) address to deliver pages and to limit how often one
+        address can guess save codes, send lessons or read the leaderboard; we do not store or log it. When a player is
+        created or restored, and when a lesson starts, Cloudflare Turnstile checks that a person, not a program, is
+        asking, using information from the browser.
       </p>
 
       <h2>How long we keep it</h2>

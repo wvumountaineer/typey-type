@@ -13,7 +13,7 @@ declare global {
 
 let script: Promise<Turnstile> | null = null;
 
-/** Loaded only when a player is created or restored, the two moments that need a bot check. */
+/** Loaded only for the moments that need a bot check: creating or restoring a player, and starting a lesson. */
 function load(): Promise<Turnstile> {
   script ??= new Promise<Turnstile>((resolve, reject) => {
     const element = document.createElement('script');
@@ -30,7 +30,7 @@ function load(): Promise<Turnstile> {
 }
 
 /** A token is good for one request, so each call renders its own widget. Null when none can be had. */
-export async function botCheckToken(): Promise<string | null> {
+export async function botCheckToken(patience = 30_000): Promise<string | null> {
   const config = await call<{ turnstileSiteKey: string }>('/config');
   if (config.kind !== 'ok') return null;
   const turnstile = await load().catch(() => null);
@@ -40,7 +40,7 @@ export async function botCheckToken(): Promise<string | null> {
   document.body.append(container);
   let widget: string | undefined;
   const token = await new Promise<string | null>((resolve) => {
-    const timer = setTimeout(() => resolve(null), 30_000);
+    const timer = setTimeout(() => resolve(null), patience);
     const done = (value: string | null) => {
       clearTimeout(timer);
       resolve(value);

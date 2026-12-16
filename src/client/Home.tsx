@@ -9,10 +9,12 @@ export function Home({
   profile,
   onPlay,
   onRestore,
+  onBoard,
 }: {
   profile: Profile | null;
   onPlay: (lesson: Lesson) => void;
   onRestore: () => void;
+  onBoard: () => void;
 }) {
   const [showCode, setShowCode] = useState(false);
   const progress = profile?.progress ?? NOTHING;
@@ -21,6 +23,7 @@ export function Home({
   return (
     <main>
       <h1>{profile ? `Hi, ${profile.nickname}` : 'Learn to type'}</h1>
+      <button onClick={onBoard}>World leaderboard</button>
 
       <h2>Lessons</h2>
       <ul className="cards">

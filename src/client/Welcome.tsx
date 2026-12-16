@@ -33,7 +33,7 @@ export function Welcome({
   return (
     <main>
       <h1>Learn to type</h1>
-      <p>Pick your player name.</p>
+      <p>Pick your player name. It shows on the world leaderboard beside your best score.</p>
       <div className="choices" role="group" aria-label="Player names">
         {names.map((name, index) => (
           <button key={index} className="choice" aria-pressed={chosen === name} onClick={() => setChosen(name)}>

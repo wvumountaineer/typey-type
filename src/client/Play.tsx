@@ -3,9 +3,11 @@ import type { Lesson } from '../shared/definitions';
 import { MAX_KEYSTROKES, press, replay, START, type Keystroke, type Result } from '../shared/typing';
 import { call } from './api';
 import type { PendingRun } from './store';
+import { botCheckToken } from './turnstile';
 
 interface Round {
   runId?: string;
+  token?: string;
   passage: Lesson['passages'][number];
 }
 
@@ -17,12 +19,14 @@ export function Play({
   onFinished,
   onLeave,
   onAgain,
+  onBoard,
 }: {
   lesson: Lesson;
   canSave: boolean;
   onFinished: (run: PendingRun) => Promise<boolean>;
   onLeave: () => void;
   onAgain: () => void;
+  onBoard: () => void;
 }) {
   const [round, setRound] = useState<Round | null>(null);
   const [typed, setTyped] = useState(START);
@@ -34,11 +38,19 @@ export function Play({
     let current = true;
     // Kept in a ref so that React running this effect twice still issues one run.
     issued.current ??= (async () => {
-      const answer = canSave ? await call<{ runId: string; passageId: string }>('/runs', { lessonId: lesson.id }) : null;
+      // A short wait: without the check the lesson still plays and saves, only off the leaderboard.
+      const turnstileToken = canSave ? await botCheckToken(5000) : null;
+      const answer = canSave
+        ? await call<{ runId: string; passageId: string; token?: string }>('/runs', {
+            lessonId: lesson.id,
+            turnstileToken: turnstileToken ?? undefined,
+          })
+        : null;
       if (answer?.kind !== 'ok') return { passage: randomPassage(lesson) };
       const passage = lesson.passages.find((candidate) => candidate.id === answer.data.passageId);
       // A page older than the server may not know the passage it picked.
-      return passage ? { runId: answer.data.runId, passage } : { passage: randomPassage(lesson) };
+      const { runId, token } = answer.data;
+      return passage ? { runId, token, passage } : { passage: randomPassage(lesson) };
     })();
     void issued.current.then((value) => current && setRound(value));
     return () => {
@@ -68,9 +80,8 @@ export function Play({
       if (!state.done) return;
       window.removeEventListener('keydown', onKeyDown);
       setResult(replay(round!.passage.text, log));
-      void onFinished({ runId: round!.runId, lessonId: lesson.id, passageId: round!.passage.id, keystrokes: log }).then(
-        setSaved,
-      );
+      const { runId, token, passage } = round!;
+      void onFinished({ runId, token, lessonId: lesson.id, passageId: passage.id, keystrokes: log }).then(setSaved);
     }
 
     window.addEventListener('keydown', onKeyDown);
@@ -122,8 +133,13 @@ export function Play({
                   ? 'Saved.'
                   : 'Kept on this computer. It will save when the game can connect.'}
           </p>
+          {canSave && !round.token && <p className="muted">This round does not count for the leaderboard.</p>}
           <div className="row">
             <button onClick={onLeave}>All lessons</button>
+            {/* Held until the run is sent, so the board asked for next includes it. */}
+            <button onClick={onBoard} disabled={canSave && saved === null}>
+              Leaderboard
+            </button>
             <button className="primary" onClick={onAgain}>
               Play again
             </button>

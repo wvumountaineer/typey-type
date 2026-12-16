@@ -49,6 +49,8 @@ async function send(run: PendingRun): Promise<'sent' | 'waiting' | 'signed-out'>
   // A run the server will never accept must not hold up the ones behind it.
   const refused = (status: number) => {
     if (status === 401) return 'signed-out' as const;
+    // Over a rate limit: the same run is accepted a little later.
+    if (status === 429) return 'waiting' as const;
     update(run, (pending, profile) => ({ ...profile, pending }));
     return 'sent' as const;
   };
@@ -61,7 +63,10 @@ async function send(run: PendingRun): Promise<'sent' | 'waiting' | 'signed-out'>
     runId = issued.data.runId;
     update(run, (rest, profile) => ({ ...profile, pending: [{ ...run, runId }, ...rest] }));
   }
-  const finished = await call<{ progress: Progress }>(`/runs/${runId}/finish`, { keystrokes: run.keystrokes });
+  const finished = await call<{ progress: Progress }>(`/runs/${runId}/finish`, {
+    keystrokes: run.keystrokes,
+    token: run.token,
+  });
   if (finished.kind === 'unavailable') return 'waiting';
   if (finished.kind === 'refused') return refused(finished.status);
   // Runs still waiting are laid over the server's copy, which does not know them yet.

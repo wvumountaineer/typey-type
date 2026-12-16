@@ -2,6 +2,7 @@
 // restores it in a fresh browser", play that continues while the API is down, and a privacy notice
 // linked from the home screen.
 import { expect, test, type Page } from '@playwright/test';
+import { UNEVEN_LOGS } from '../test/fixtures/uneven-logs';
 
 async function createPlayer(page: Page) {
   await page.goto('/');
@@ -73,6 +74,30 @@ test('a lesson played while the server is unreachable is saved once it is back',
 async function expectHomeRowStars(page: Page) {
   await expect(page.getByRole('img', { name: '3 of 3 stars' })).toHaveCount(1);
 }
+
+/** Types with recorded uneven pauses: a fixed delay would be kept off the board. */
+async function typeUnevenly(page: Page, passage: string) {
+  const recorded = UNEVEN_LOGS['sentences-1']!;
+  const pauses = recorded.slice(1).map(([, at], index) => at - recorded[index]![1]);
+  for (const [index, key] of [...passage].entries()) {
+    if (index > 0) await page.waitForTimeout(pauses[(index - 1) % pauses.length]!);
+    await page.keyboard.press(key === ' ' ? 'Space' : key);
+  }
+}
+
+test('a ranked run puts the player on the world leaderboard', async ({ page }) => {
+  const { nickname } = await createPlayer(page);
+
+  await page.getByRole('button', { name: 'Play Home row' }).click();
+  await typeUnevenly(page, (await page.getByTestId('passage').getAttribute('aria-label'))!);
+  await expect(page.getByText('Saved.', { exact: true })).toBeVisible();
+  await expect(page.getByText('This round does not count')).toBeHidden();
+  const score = (await page.locator('.stats div').filter({ hasText: 'Score' }).locator('dd').textContent())!;
+  await page.getByRole('button', { name: 'Leaderboard' }).click();
+
+  await expect(page.getByRole('row').filter({ hasText: nickname }).getByRole('cell').last()).toHaveText(score);
+  await expect(page.getByText(`Your place: 1, with a score of ${score}.`)).toBeVisible();
+});
 
 test('the privacy notice is one click from home and names the site', async ({ page }) => {
   const elsewhere: string[] = [];

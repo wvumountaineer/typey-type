@@ -1,4 +1,5 @@
-import { index, integer, primaryKey, real, sqliteTable, text } from 'drizzle-orm/sqlite-core';
+import { sql } from 'drizzle-orm';
+import { index, integer, primaryKey, real, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
 
 export const players = sqliteTable(
   'players',
@@ -31,6 +32,10 @@ export const runs = sqliteTable(
     accuracy: real('accuracy'),
     score: integer('score'),
     keystrokes: text('keystrokes'),
+    /** Why a ranked run looks scripted, comma-separated; null when nothing does. */
+    flags: text('flags'),
+    /** A moderator's decision, if one was made. */
+    review: text('review', { enum: ['hidden', 'restored'] }),
   },
   (table) => [
     index('runs_player_finished').on(table.playerId, table.status, table.finishedAt),
@@ -72,4 +77,28 @@ export const achievements = sqliteTable(
     earnedAt: integer('earned_at').notNull(),
   },
   (table) => [primaryKey({ columns: [table.playerId, table.achievementId] })],
+);
+
+/**
+ * A player has at most one visible entry on a board, their best. Hidden entries (suspicious runs
+ * awaiting review, or ones a moderator hid) sit beside it without displacing it.
+ */
+export const leaderboard = sqliteTable(
+  'leaderboard',
+  {
+    boardId: text('board_id').notNull(),
+    playerId: playerId(),
+    score: integer('score').notNull(),
+    runId: text('run_id').notNull(),
+    hidden: integer('hidden', { mode: 'boolean' }).notNull(),
+    updatedAt: integer('updated_at').notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.boardId, table.runId] }),
+    uniqueIndex('leaderboard_visible')
+      .on(table.boardId, table.playerId)
+      .where(sql`${table.hidden} = 0`),
+    index('leaderboard_rank').on(table.boardId, table.hidden, table.score),
+    index('leaderboard_player').on(table.playerId),
+  ],
 );
