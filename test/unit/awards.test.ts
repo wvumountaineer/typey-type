@@ -22,12 +22,21 @@ describe('goal periods', () => {
     expect(periodKey('week', at('2026-12-21T00:00:00Z'))).toBe('week-of-2026-12-21');
   });
 
-  it('counts each run toward the goals whose period and accuracy it meets', () => {
+  const careful = (accuracy: number) =>
+    goalStates([{ finishedAt: at('2026-12-16T09:00:00Z'), accuracy }], at('2026-12-16T10:00:00Z')).find(
+      (state) => state.goalId === 'daily-careful',
+    )!.progress;
+
+  it('counts toward the careful goal only from 95% accuracy', () => {
+    expect([careful(0.949), careful(0.95)]).toEqual([0, 1]);
+  });
+
+  it('counts each run toward the goals whose period it falls in', () => {
     const runs = [
       { finishedAt: at('2026-12-13T10:00:00Z'), accuracy: 1 }, // last week
       { finishedAt: at('2026-12-15T10:00:00Z'), accuracy: 1 }, // yesterday
       { finishedAt: at('2026-12-16T08:00:00Z'), accuracy: 0.9 },
-      { finishedAt: at('2026-12-16T09:00:00Z'), accuracy: 0.95 },
+      { finishedAt: at('2026-12-16T09:00:00Z'), accuracy: 1 },
     ];
     const states = goalStates(runs, at('2026-12-16T10:00:00Z'));
     expect(states.map(({ goalId, progress }) => [goalId, progress])).toEqual([
