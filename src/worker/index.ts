@@ -288,7 +288,11 @@ app.post('/runs/:id/finish', addressLimit, signedIn, playerLimit('finish'), asyn
   });
 });
 
-const BOARD_CACHE_CONTROL = 'public, max-age=0, s-maxage=60';
+/** What the edge cache keeps a board under. */
+const BOARD_STORED = 'public, max-age=0, s-maxage=60';
+/** What a browser is told. A max-age, even 0, is raised to the zone's browser cache time (4 hours) on
+ * a stored copy; no-cache is left alone, so the browser asks again. */
+const BOARD_TO_BROWSER = 'public, no-cache, s-maxage=60';
 
 app.get('/leaderboard/:board', addressLimit, async (c) => {
   const board = c.req.param('board');
@@ -299,14 +303,13 @@ app.get('/leaderboard/:board', addressLimit, async (c) => {
   const cached = await caches.default.match(key);
   if (cached) {
     const hit = new Response(cached.body, cached);
-    // The zone's browser cache time is stamped on stored copies (14400 s on the live site); a browser
-    // must keep asking, or a player's own score would be missing from the list for hours.
-    hit.headers.set('Cache-Control', BOARD_CACHE_CONTROL);
+    hit.headers.set('Cache-Control', BOARD_TO_BROWSER);
     return hit;
   }
   const response = c.json({ entries: await topEntries(drizzle(c.env.DB), board) });
-  response.headers.set('Cache-Control', BOARD_CACHE_CONTROL);
+  response.headers.set('Cache-Control', BOARD_STORED);
   await caches.default.put(key, response.clone());
+  response.headers.set('Cache-Control', BOARD_TO_BROWSER);
   return response;
 });
 

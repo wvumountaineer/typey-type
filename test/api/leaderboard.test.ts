@@ -197,7 +197,7 @@ describe('the board', () => {
 
   it('is served from the edge cache for 60 seconds, query strings included', async () => {
     const empty = await api('/leaderboard/all-time');
-    expect(empty.headers.get('cache-control')).toBe('public, max-age=0, s-maxage=60');
+    expect(empty.headers.get('cache-control')).toBe('public, no-cache, s-maxage=60');
 
     await play((await newPlayer()).cookie);
 
@@ -212,7 +212,7 @@ describe('the board', () => {
     await caches.default.put('https://typey-type.com/api/leaderboard/all-time', stored);
 
     const hit = await api('/leaderboard/all-time');
-    expect(hit.headers.get('cache-control')).toBe('public, max-age=0, s-maxage=60');
+    expect(hit.headers.get('cache-control')).toBe('public, no-cache, s-maxage=60');
   });
 
   it('has no board by another name, and ranks nobody who is not signed in', async () => {
