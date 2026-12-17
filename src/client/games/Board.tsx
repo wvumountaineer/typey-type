@@ -108,7 +108,7 @@ function SwingBoard({ state }: { state: PickAPath }) {
       <p>
         Swing {state.index + 1} of {state.forks.length}. Pick a hook.
       </p>
-      <ul className="hooks">
+      <ul className="hooks sr-only">
         {state.forks[state.index]!.map((word, index) => (
           <li
             key={word}
