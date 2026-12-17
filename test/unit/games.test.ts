@@ -34,7 +34,7 @@ describe('replaying a recorded round', () => {
   it('refuses a log that does not begin with the ready key', () => {
     const { keystrokes, ...run } = RECORDED['finger-match'];
 
-    expect(replay({ ...run, keystrokes: keystrokes.slice(1) })).toBeNull();
+    expect(replay({ ...run, keystrokes: [['a', 0], ...keystrokes.slice(1)] })).toBeNull();
   });
 
   it('lets every balloon land when the typing stops', () => {

@@ -45,12 +45,17 @@ describe('goals', () => {
     expect(acceptedDay(day, now)).toBe(day);
   });
 
-  it.each(['2026-12-15', '2026-12-19', '2026-02-30', 'today', undefined])(
+  it.each(['2026-12-15', '2026-12-19', 'today', undefined])(
     'uses the server’s date instead of %s',
     (day) => {
       expect(acceptedDay(day, now)).toBe('2026-12-17');
     },
   );
+
+  // November has 30 days, and the 31st would otherwise read as 1 December, close enough to be believed.
+  it('uses the server’s date instead of one that does not exist', () => {
+    expect(acceptedDay('2026-11-31', at('2026-12-01T02:00:00Z'))).toBe('2026-12-01');
+  });
 });
 
 describe('badges', () => {
