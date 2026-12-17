@@ -5,7 +5,7 @@ Children's personal information is kept only as long as the purpose below needs 
 | Data | Why it is kept | Deleted |
 | --- | --- | --- |
 | Player number, made-up name, scrambled save code | Knows who is playing and restores progress | With the player, after 12 months without play |
-| Lesson, goal and badge progress, run scores | Shows progress and awards goals and badges | With the player |
+| Game, goal and badge progress, run scores, the date of each day played | Shows progress and awards goals and badges | With the player |
 | Leaderboard entries, and why a run was flagged | Ranks best scores and lets a moderator review odd ones | With the player |
 | Keys pressed and their timing | Works out speed and accuracy | 30 days after the run started |
 | Runs started and never finished | None once abandoned | 30 days after they started |

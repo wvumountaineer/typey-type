@@ -1,7 +1,6 @@
 # Typey Type
 
-A typing game for children, for `typey-type.com`. Lessons, goals, badges and scoring are placeholders in
-`src/shared/definitions.ts` until the game is designed. The site is not deployed yet.
+A typing game for children, for `typey-type.com`. The site is not deployed yet.
 
 ## Run it
 
@@ -16,11 +15,20 @@ npm run dev:client   # optional: live reload for the front end, beside `npm run 
 Local runs use a database under `.wrangler/` and Cloudflare's published Turnstile test keys, which need a network
 connection. To run the nightly clean-up by hand: `curl http://localhost:8787/cdn-cgi/local/scheduled`.
 
+## The game
+
+Two chapters, the home row and the top row, have four mini-games each. A star (80% accuracy) opens the next game; a
+chapter opens once the one before has a star on every game and 2 stars on its last, or by passing its last game as a
+skip test. Chapters, rounds, goals and badges are listed in `src/shared/definitions.ts`, the order of play in
+`src/shared/path.ts`, and each game's rules in `src/shared/games/`. The browser and the server run the same rules: a
+round is its content, a seed and the keys pressed, and the server replays them before awarding anything.
+
 ## Leaderboard
 
-A lesson started while the server is reachable and passing the bot check is ranked: the server picks the text, signs the
-run and scores the keys it gets back. Lessons played offline count for progress only. Runs that look scripted
-(`src/worker/checks.ts`) stay off the board until someone reviews them:
+Game rounds never rank. Ranked runs are for a speed trial that is not built yet: `TRIALS` in
+`src/shared/definitions.ts` is empty, so the board stays empty. A trial run started while the server is reachable and
+passing the bot check is ranked: the server picks the text, signs the run and scores the keys it gets back. Runs that
+look scripted (`src/worker/checks.ts`) stay off the board until someone reviews them:
 
 ```sh
 npm run moderate -- list --env production           # flagged runs
@@ -29,7 +37,7 @@ npm run moderate -- hide <run-id> --env production
 npm run moderate -- restore <run-id> --env production
 ```
 
-Leave out `--env` to act on this computer's database. Which boards exist (all-time, weekly, per lesson) is
+Leave out `--env` to act on this computer's database. Which boards exist (all-time, weekly, per trial) is
 `BOARD_KINDS` in `src/shared/definitions.ts`. The top 100 is cached for 60 seconds, which only takes effect on a custom
 domain.
 
@@ -37,7 +45,7 @@ domain.
 
 ```sh
 npx playwright install chromium   # once
-npm run check                     # types, lint, unit and API tests, browser journey
+npm run check                     # types, lint, unit and API tests, browser journeys
 ```
 
 After changing `src/worker/schema.ts`, run `npm run db:generate` and commit the new file in `migrations/`.
@@ -46,7 +54,7 @@ After changing `src/worker/schema.ts`, run `npm run db:generate` and commit the 
 
 - `src/client` the React app; it keeps its own copy of progress so play continues offline
 - `src/worker` the API on `/api/*` (Hono, D1 through Drizzle) and the nightly clean-up
-- `src/shared` rules both sides use: typing engine, awards, names, placeholder content
+- `src/shared` rules both sides use: typing engine, the games and their content, awards, names
 - `docs` retention policy and security program
 
 ## Before publishing
