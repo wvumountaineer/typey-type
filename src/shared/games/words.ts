@@ -57,7 +57,8 @@ Morning Evening Winter Summer Spring Autumn Pond River Lake Forest Garden Market
 Ben's Mia's Sam's Dad's Mom's Zoe's Leo's Max's
 Yes! Wow! Go! No! Hey! Hi! Yay! Hooray! Stop! Look! Run! Help! Wait! Whoa! Great! Super! Oh! Ha! Hurry!
 yay! wow! go! stop! look! run! wait! help! hurry! hooray! hey! boo!
-apple. banana, carrot? dinner. morning, evening? window. basket, bridge? yellow. zebra, blanket?`
+apple. banana, carrot? dinner. morning, evening? window. basket, bridge? yellow. zebra, blanket?
+what? when? where? which? how? can? did? is? are? will? and? then? done? ready? really? Ben? Mia? Dad? Mom? Sam? right? nice? here?`
   .split(/\s+/);
 
 export const WORDS = [...BASE_WORDS, ...BOTTOM_ROW, ...CAPITALS_AND_MARKS]

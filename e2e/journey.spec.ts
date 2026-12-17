@@ -197,7 +197,7 @@ test('chapters 3 and 4 open in turn and the Speed Trial ranks after chapter 3', 
   await expect(trial.getByRole('button', { name: 'Start the Speed Trial' })).toBeHidden();
 
   // The skip test of chapter 3 proves the chapters before it and opens chapter 4 and the trial.
-  await chapter(page, 3).getByRole('button', { name: 'Skip test: Code Lock' }).click();
+  await chapter(page, 3).getByRole('button', { name: 'Skip test: City Detective' }).click();
   for (let round = 1; round <= 3; round++) {
     await playCodeLock(page);
     if (round < 3) await page.getByRole('button', { name: 'Next round' }).click();
@@ -241,7 +241,7 @@ test('the Speed Trial opens even while the rounds that opened it are still waiti
   test.setTimeout(240_000);
   await createPlayer(page);
   await page.route('**/api/runs/*/finish', (route) => route.abort());
-  await chapter(page, 3).getByRole('button', { name: 'Skip test: Code Lock' }).click();
+  await chapter(page, 3).getByRole('button', { name: 'Skip test: City Detective' }).click();
   for (let round = 1; round <= 3; round++) {
     await playCodeLock(page);
     if (round < 3) await page.getByRole('button', { name: 'Next round' }).click();

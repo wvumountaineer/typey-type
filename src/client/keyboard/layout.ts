@@ -152,6 +152,18 @@ export function pressFor(character: string): Press | null {
   return { key, finger, shift: left ? { key: 'rshift', finger: 'R5' } : { key: 'lshift', finger: 'L5' } };
 }
 
+/** The keys a round's characters are typed with: each character's key and, for a shifted one, its Shift key. */
+export function keysFor(characters: string): Set<string> {
+  const keys = new Set<string>([' ']);
+  for (const character of characters) {
+    const press = pressFor(character);
+    if (!press) continue;
+    keys.add(press.key);
+    if (press.shift) keys.add(press.shift.key);
+  }
+  return keys;
+}
+
 /** The key a pressed character lights on the drawing, or null for one it has no key for. */
 export const keyOf = (character: string): string | null => pressFor(character)?.key ?? null;
 

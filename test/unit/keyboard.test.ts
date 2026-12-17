@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import { GAMES, ROUNDS, type GameId } from '../../src/shared/definitions';
 import { startRound } from '../../src/shared/games';
-import { CHARACTER_KEYS, FINGER_OF, fingerFor, fingerLine, keyOf, pressFor, spoken } from '../../src/client/keyboard/layout';
+import { CHARACTER_KEYS, FINGER_OF, fingerFor, fingerLine, keyOf, keysFor, pressFor, spoken } from '../../src/client/keyboard/layout';
 import { nextCharacter } from '../../src/client/keyboard/target';
 
 const CHART: Record<string, string> = {
@@ -45,6 +45,20 @@ describe('the finger a new key is taught with', () => {
     expect(fingerFor('?')).toBe('your right pinky, holding Shift with your left pinky');
     expect(fingerFor('!')).toBe('your left pinky, holding Shift with your right pinky');
     expect(fingerFor("'")).toBe('your right pinky');
+  });
+});
+
+describe('the keys a round leaves lit', () => {
+  it('open both Shift keys and the keys behind ? and ! once chapter 4 teaches them', () => {
+    const open = keysFor("ASDFJ?!'");
+
+    expect(['lshift', 'rshift', '/', '1', "'"].filter((key) => !open.has(key))).toEqual([]);
+  });
+
+  it('leave the Shift keys and the number row dimmed in a lowercase chapter', () => {
+    const open = keysFor('asdfghjkl; ');
+
+    expect(['lshift', 'rshift', '/', '1', 'q'].filter((key) => open.has(key))).toEqual([]);
   });
 });
 

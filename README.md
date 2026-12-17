@@ -18,8 +18,8 @@ connection. To run the nightly clean-up by hand: `curl http://localhost:8787/cdn
 ## The game
 
 Four chapters, the home row, the top row, the bottom row, then capitals and marks, have four mini-games each. Eight
-games are shared: odd chapters play Finger Match, Block Mine, Backyard Balloons and Code Lock, even chapters Rooftop
-Swing, Sprite Spotter, Jump Run and Careful Climb, each with the keys and content of its chapter. A star (80%
+games are shared: odd chapters play Sky Spotter, Tunnel Train, Backyard Balloons and City Detective, even chapters Rooftop
+Swing, Noodle Reef, Toy Dash and Jump Run, each with the keys and content of its chapter. A star (80%
 accuracy) opens the next game; a chapter opens once the one before has a star on every game and 2 stars on its last,
 or by passing its last game as a skip test. Chapters, rounds, goals, badges and the Speed Trial are listed in
 `src/shared/definitions.ts`, the order of play in `src/shared/path.ts`, and each game's rules in `src/shared/games/`.

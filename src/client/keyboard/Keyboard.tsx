@@ -11,6 +11,7 @@ import {
   fingerLine,
   homeOf,
   kindOf,
+  keysFor,
   pressFor,
   reachOf,
   type FingerId,
@@ -336,12 +337,13 @@ function KeyboardView({ world: id, taught, next, wrongKey, settings = SETTINGS }
 
   const active: FingerId[] = press ? [press.finger, ...(press.shift ? [press.shift.finger] : [])] : [];
   const keys = useMemo(() => {
+    const open = keysFor(taught);
     const lit = new Set([press?.key, press?.shift?.key]);
     return KEYS.map((cap) => {
       const state: KeyState = {
         target: lit.has(cap.id),
         wrong: wrongKey === cap.id,
-        dim: settings.otherKeys === 'dim' && !(cap.isChar && (cap.id === ' ' || taught.includes(cap.id))),
+        dim: settings.otherKeys === 'dim' && !open.has(cap.id),
       };
       const finger = FINGER_OF[cap.id];
       return { cap, state, colour: finger ? palette[kindOf(finger)] : null };

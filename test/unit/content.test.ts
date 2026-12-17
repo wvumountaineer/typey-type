@@ -111,6 +111,16 @@ describe('what a round asks a child to type', () => {
     }
   });
 
+  // The first game of a chapter has one round per key group and no finger-match prompt, so its words must lean on the group's keys.
+  it.each(
+    ROUNDS.filter((round) => round.chapter >= 3 && round.slot === 0 && round.game !== 'finger-match').map((round) => round.id),
+  )('leans on the round’s new keys in most strings of %s', (id) => {
+    const focus = ROUNDS.find((round) => round.id === id)!.focus;
+    const strings = SEEDS.flatMap((seed) => contents(id, seed));
+    const hits = strings.filter((text) => [...text].some((key) => focus.includes(key))).length;
+    expect(hits / strings.length).toBeGreaterThan(0.7);
+  });
+
   it('makes most of a chapter 3 code from its new keys', () => {
     const typed = ['c3-code-lock-1', 'c3-code-lock-2', 'c3-code-lock-3'].flatMap((id) =>
       SEEDS.flatMap((seed) => contents(id, seed).flatMap((code) => [...code])),
