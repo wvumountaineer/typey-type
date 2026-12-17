@@ -98,7 +98,7 @@ describe('the path', () => {
     expect(openGames(mastered(2), 3)).toEqual([0]);
   });
 
-  it('plays chapter 3 with Finger Match first, as chapter 1 does', () => {
+  it('plays chapter 3 with Sky Spotter first, as chapter 1 does', () => {
     expect(nextRound([], 1, 0).game).toBe(nextRound(mastered(2), 3, 0).game);
     expect(nextRound(mastered(2), 3, 0).id).toBe('c3-finger-match-1');
   });
