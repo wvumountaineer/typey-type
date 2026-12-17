@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import type { Round, WorldId } from '../../shared/definitions';
 import type { Tally } from '../../shared/games';
+import { balloonsScene } from './scenes/balloons';
 import { detective } from './scenes/detective';
 import { swingScene } from './scenes/swing';
 import { toys } from './scenes/toys';
@@ -21,7 +22,7 @@ export interface Scene {
 }
 
 /** A world's scene, once its art is drawn. A world missing here keeps the plain board. */
-export const SCENES: Partial<Record<WorldId, Scene>> = { detective, swing: swingScene, toys };
+export const SCENES: Partial<Record<WorldId, Scene>> = { balloons: balloonsScene, detective, swing: swingScene, toys };
 
 /**
  * The scene above what the player types: one picture with one label. The page's own text stays the typing target,

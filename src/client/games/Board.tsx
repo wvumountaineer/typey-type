@@ -6,7 +6,7 @@ import type { FingerMatch } from '../../shared/games/finger-match';
 import { visible, type MemoryFlash } from '../../shared/games/memory-flash';
 import { paceAt, PACERS, type PaceRace } from '../../shared/games/pace-race';
 import type { PickAPath } from '../../shared/games/pick-a-path';
-import { caught, falling, spawnedAt, type WordDrops } from '../../shared/games/word-drops';
+import { caught, falling, type WordDrops } from '../../shared/games/word-drops';
 import { fingerFor } from '../keyboard/layout';
 import { BLOCKS_TO_BUILD, currentWord, type WordTrain } from '../../shared/games/word-train';
 
@@ -65,20 +65,23 @@ function BlockBoard({ state }: { state: WordTrain }) {
   );
 }
 
+/**
+ * The balloons are drawn on the scene stage. Their words stay here as text for screen readers and for the typing
+ * checks, laid out of sight, in the same order and with the same typed marks as before.
+ */
 function BalloonBoard({ state, at }: { state: WordDrops; at: number }) {
   return (
     <>
       <p>
         {caught(state)} caught, {state.fate.filter((fate) => fate === 'lost').length} landed, {state.words.length} in all.
       </p>
-      <div className="sky">
+      <div className="sr-only" aria-label="Falling balloons" role="group">
         {falling(state, at).map((index) => (
           <span
             key={index}
             data-testid="balloon"
             aria-label={state.words[index]}
             className={state.locked === index ? 'balloon locked' : 'balloon'}
-            style={{ left: `${8 + (index % 3) * 32}%`, top: `${((at - spawnedAt(state, index)) / state.fall) * 85}%` }}
           >
             <Typed text={state.words[index]!} at={state.locked === index ? state.typed : -1} label={false} />
           </span>

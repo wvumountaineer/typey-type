@@ -116,9 +116,6 @@ kbd { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 1.2rem; 
 .blocks { display: grid; grid-template-columns: repeat(12, 1fr); gap: 0.3rem; }
 .blocks span { height: 2rem; border: 1px solid var(--line); border-radius: 0.3rem; }
 .blocks span.filled { background: var(--accent); border-color: var(--accent); }
-.sky { position: relative; height: 22rem; overflow: hidden; background: var(--panel); border: 1px solid var(--line); border-bottom: 0.75rem solid var(--done); border-radius: 0.75rem; }
-.balloon { position: absolute; font-size: 1.5rem; padding: 0.35rem 0.9rem; border: 2px solid var(--line); border-radius: 50%; background: var(--bg); white-space: nowrap; }
-.balloon.locked { border-color: var(--accent); }
 .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .race { list-style: none; padding: 0; display: grid; gap: 0.35rem; }
 .race li { display: grid; grid-template-columns: 7rem 1fr; gap: 0.75rem; align-items: center; }
