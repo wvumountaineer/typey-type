@@ -1,9 +1,9 @@
 export const SITE = {
   name: 'Typey Type',
   domain: 'typey-type.com',
-  // Both must be filled in before the site is published: the privacy notice is incomplete without them.
-  operator: null as string | null,
-  contactEmail: null as string | null,
+  operator: 'AP Labs',
+  // Forwards to the operator's inbox through Cloudflare Email Routing.
+  contactEmail: 'privacy@typey-type.com',
 };
 
 export const INACTIVE_MONTHS = 12;

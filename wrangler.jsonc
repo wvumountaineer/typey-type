@@ -30,7 +30,7 @@
   },
   "env": {
     "preview": {
-      "d1_databases": [{ "binding": "DB", "database_name": "typey-type-preview", "migrations_dir": "migrations" }],
+      "d1_databases": [{ "binding": "DB", "database_name": "typey-type-preview", "database_id": "ec3f5c25-eb45-47a0-a368-3548d4fdd68d", "migrations_dir": "migrations" }],
       "ratelimits": [
         { "name": "RESTORE_LIMITER", "namespace_id": "1002", "simple": { "limit": 5, "period": 60 } },
         { "name": "PLAYER_LIMITER", "namespace_id": "1012", "simple": { "limit": 20, "period": 60 } },
@@ -38,10 +38,10 @@
         { "name": "ADDRESS_LIMITER", "namespace_id": "1022", "simple": { "limit": 300, "period": 60 } }
       ],
       "triggers": { "crons": ["17 3 * * *"] },
-      "vars": { "TURNSTILE_SITE_KEY": "" }
+      "vars": { "TURNSTILE_SITE_KEY": "0x4AAAAAAG0uXtd4eZpgSfzG" }
     },
     "production": {
-      "d1_databases": [{ "binding": "DB", "database_name": "typey-type", "migrations_dir": "migrations" }],
+      "d1_databases": [{ "binding": "DB", "database_name": "typey-type", "database_id": "e7faf54c-0d41-465d-9b6f-f62f475781cd", "migrations_dir": "migrations" }],
       "ratelimits": [
         { "name": "RESTORE_LIMITER", "namespace_id": "1003", "simple": { "limit": 5, "period": 60 } },
         { "name": "PLAYER_LIMITER", "namespace_id": "1013", "simple": { "limit": 20, "period": 60 } },
@@ -49,7 +49,11 @@
         { "name": "ADDRESS_LIMITER", "namespace_id": "1023", "simple": { "limit": 300, "period": 60 } }
       ],
       "triggers": { "crons": ["17 3 * * *"] },
-      "vars": { "TURNSTILE_SITE_KEY": "", "EXPECTED_HOSTNAME": "typey-type.com" }
+      // The domain is the only address: the free workers.dev and preview addresses would be a second public copy.
+      "workers_dev": false,
+      "preview_urls": false,
+      "routes": [{ "pattern": "typey-type.com", "custom_domain": true }],
+      "vars": { "TURNSTILE_SITE_KEY": "0x4AAAAAAG0uXYy7vJnnRYrd", "EXPECTED_HOSTNAME": "typey-type.com" }
     }
   }
 }

@@ -1,7 +1,5 @@
 import { INACTIVE_MONTHS, KEYSTROKE_DAYS, SITE } from '../shared/site';
 
-const TBD = 'to be added before this site is published';
-
 export function Privacy({ onBack }: { onBack: () => void }) {
   return (
     <main className="prose">
@@ -12,8 +10,8 @@ export function Privacy({ onBack }: { onBack: () => void }) {
         carers.
       </p>
       <p>
-        <strong>Who runs it:</strong> {SITE.operator ?? TBD}.<br />
-        <strong>Contact:</strong> {SITE.contactEmail ?? TBD}.
+        <strong>Who runs it:</strong> {SITE.operator}.<br />
+        <strong>Contact:</strong> {SITE.contactEmail}.
       </p>
 
       <h2>What we ask for</h2>
@@ -56,7 +54,7 @@ export function Privacy({ onBack }: { onBack: () => void }) {
         Cloudflare hosts the game. It handles your internet (IP) address to deliver pages and to limit how often one
         address can guess save codes, send games or read the leaderboard; we do not store or log it. When a player is
         created or restored, Cloudflare Turnstile checks that a person, not a program, is asking, using information from
-        the browser.
+        the browser. Cloudflare Web Analytics counts page visits without cookies and without recording who visited.
       </p>
 
       <h2>How long we keep it</h2>

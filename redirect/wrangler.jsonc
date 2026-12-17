@@ -1,0 +1,11 @@
+// Deploy with: npx wrangler deploy -c redirect/wrangler.jsonc
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "typey-type-www",
+  "main": "index.ts",
+  "compatibility_date": "2026-12-01",
+  "observability": { "enabled": false },
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "www.typey-type.com", "custom_domain": true }]
+}
