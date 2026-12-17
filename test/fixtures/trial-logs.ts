@@ -1,6 +1,6 @@
-// Keystroke logs for the Speed Trial, made by a script that types a passage the way the recorded logs were
-// typed: gaps of 80 to 320 ms in an uneven order, with a given number of wrong keys spread through the text.
-// It is not a person, so it shows what the server does with typing like this, not that real typing passes.
+// Keystroke logs for the Speed Trial, made by a script that types a passage with gaps of 80 to 320 ms in an
+// uneven order and a given number of wrong keys spread through the text. It is not a person, so it shows what the
+// server does with typing like this, not that real typing passes; recordings.ts holds real typing.
 import type { Keystroke } from '../../src/shared/typing';
 
 /** `stretch` slows every gap by that factor, for the same rhythm at a lower speed. */

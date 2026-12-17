@@ -1,6 +1,7 @@
-// The passages the leaderboard's recorded logs were typed against. They stand beside the real Speed Trial text, which
+// The passages the leaderboard's test logs were typed against. They stand beside the real Speed Trial text, which
 // has other passages and opens only after chapter 3, so tests of the ranked path lend these in its place.
 import { TRIALS, type Trial } from '../../src/shared/definitions';
+import { RECORDINGS } from './recordings';
 
 export const PASSAGES: Trial[] = [
   {
@@ -11,18 +12,8 @@ export const PASSAGES: Trial[] = [
     ],
   },
   {
-    id: 'top-row',
-    passages: [
-      { id: 'top-row-1', text: 'we tried to type a pretty poem' },
-      { id: 'top-row-2', text: 'our red kite flew up high today' },
-    ],
-  },
-  {
-    id: 'sentences',
-    passages: [
-      { id: 'sentences-1', text: 'The quick brown fox jumps over the lazy dog.' },
-      { id: 'sentences-2', text: 'Frogs sing by the pond when the sun goes down.' },
-    ],
+    id: 'recorded',
+    passages: Object.entries(RECORDINGS).map(([id, { text }]) => ({ id, text })),
   },
 ];
 

@@ -1,36 +1,41 @@
-// Intent: the task's cheat checks: typing at an ordinary, uneven pace passes; a speed cap, near-constant key rhythm,
-// impossible key gaps and a log longer than server time are caught.
+// Intent: the task's cheat checks: real people's typing passes, from a beginner of 8 to the fastest adult recorded; a
+// speed cap, near-constant key rhythm, impossible key gaps and a log longer than server time are caught.
 import { describe, expect, it } from 'vitest';
 import { replay, type Keystroke } from '../../src/shared/typing';
 import { outlastsServer, suspicions } from '../../src/worker/checks';
+import { RECORDINGS } from '../fixtures/recordings';
 import { SCRIPTED_120_MS, SCRIPTED_5_MS } from '../fixtures/scripted-logs';
 import { passageText } from '../fixtures/trial-passages';
-import { UNEVEN_LOGS } from '../fixtures/uneven-logs';
 
 const flagsFor = (text: string, log: Keystroke[]) => suspicions(log, replay(text, log)!);
 const homeRow = passageText('home-row-1');
 
 describe('what makes a run look scripted', () => {
-  it.each(Object.entries(UNEVEN_LOGS))('finds nothing in unevenly paced typing of %s', (passageId, log) => {
-    expect(flagsFor(passageText(passageId), log)).toEqual([]);
-  });
+  it.each(Object.values(RECORDINGS).map((recording) => [recording.typist, recording] as const))(
+    'finds nothing in real typing: %s',
+    (_typist, { text, log }) => {
+      expect(flagsFor(text, log)).toEqual([]);
+    },
+  );
 
   it('notices the even rhythm of a timer, at an ordinary speed', () => {
     expect(flagsFor(homeRow, SCRIPTED_120_MS)).toEqual(['rhythm']);
   });
 
-  it('notices a speed no one can type, even with an uneven rhythm', () => {
-    const rushed = UNEVEN_LOGS['home-row-1']!.map(([key, at]): Keystroke => [key, Math.round(at / 8)]);
+  it("notices a speed no one can type, even with a person's uneven rhythm", () => {
+    const { text, log } = RECORDINGS['adult-fastest']!;
+    const rushed = log.map(([key, at]): Keystroke => [key, Math.round(at / 3)]);
 
-    expect(flagsFor(homeRow, rushed)).toContain('speed');
+    expect(flagsFor(text, rushed)).toEqual(['speed']);
   });
 
   it('notices many keys arriving on top of each other', () => {
     // Every third key of a recording pulled back to 2 ms after the one before.
-    const log = UNEVEN_LOGS['home-row-1']!.map((entry): Keystroke => [...entry]);
+    const { text, log: recorded } = RECORDINGS['child-fastest']!;
+    const log = recorded.map((entry): Keystroke => [...entry]);
     for (let index = 2; index < log.length; index += 3) log[index]![1] = log[index - 1]![1] + 2;
 
-    expect(flagsFor(homeRow, log)).toEqual(['key-gap']);
+    expect(flagsFor(text, log)).toEqual(['key-gap']);
   });
 
   it('flags a script with no pause at all on both speed and key gaps', () => {

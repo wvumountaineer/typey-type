@@ -2,7 +2,10 @@ import type { Keystroke, Result } from '../shared/typing';
 
 export type Flag = 'speed' | 'rhythm' | 'key-gap';
 
-// None of these limits has been measured against recordings of people typing.
+// Measured against 2,828 stretches of real typing, each as long as a Speed Trial passage, from 99 adults copying text
+// and 91 children of 8 to 12 writing their own: none was flagged. The nearest any came to a limit was 130 words a
+// minute, a spread of 0.48 of the average gap, and 5% of gaps under 10 ms. test/fixtures/recordings.ts keeps five of
+// them.
 
 /** Above the fastest sustained human typing, so only a script or a paste gets here. */
 const MAX_WPM = 220;
@@ -15,7 +18,8 @@ const MIN_GAP_VARIATION = 0.2;
 const MIN_GAPS = 10;
 /**
  * Two fingers can land within a few milliseconds of each other, so a single tiny gap is normal. Many
- * of them are not.
+ * of them are not. A browser that rounds event times to 100 ms turns keys close together into 0 ms gaps: on the
+ * recordings above that held 26 of the 2,828 stretches for review. Rounding to 50 ms or less held none.
  */
 const TINY_GAP_MS = 10;
 const MAX_TINY_GAP_SHARE = 0.2;

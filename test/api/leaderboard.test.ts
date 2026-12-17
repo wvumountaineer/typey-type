@@ -1,22 +1,22 @@
 // Intent: the task's ranked runs and worldwide leaderboard: server-issued single-use runs, scores
-// computed and checked by the server, top 100 cached for 60 seconds, ties, the player's own rank,
-// rate limits, and moderation by command.
+// computed and checked by the server, real people's typing ranked, a slow beginner's included, top 100
+// cached for 60 seconds, ties, the player's own rank, rate limits, and moderation by command.
 import { createScheduledController } from 'cloudflare:test';
 import { env } from 'cloudflare:workers';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BoardEntry, OwnRank } from '../../src/shared/api';
-import type { Keystroke } from '../../src/shared/typing';
+import { replay, type Keystroke } from '../../src/shared/typing';
 import worker from '../../src/worker';
 import { FLAGGED, hide, restore } from '../../src/worker/moderation';
+import { RECORDINGS } from '../fixtures/recordings';
 import { SCRIPTED_120_MS, SCRIPTED_5_MS } from '../fixtures/scripted-logs';
-import { lendTrials } from '../fixtures/trial-passages';
-import { UNEVEN_LOGS } from '../fixtures/uneven-logs';
+import { lendTrials, PASSAGES } from '../fixtures/trial-passages';
 import { api, HUMAN, newPlayer, useDatabaseAndTurnstile } from './helpers';
 
 useDatabaseAndTurnstile();
 lendTrials();
 
-const HOME = UNEVEN_LOGS['home-row-1']!;
+const HOME = RECORDINGS['child-fastest']!.log;
 /** The same keys with every time stretched: slower typing with the same rhythm. */
 const slower = (log: Keystroke[], by: number) => log.map(([key, at]): Keystroke => [key, Math.round(at * by)]);
 
@@ -40,9 +40,19 @@ async function freshBoard() {
 }
 const ownRank = async (cookie: string) => (await api<OwnRank>('/leaderboard/all-time/me', { cookie })).data;
 
-/** `passage` picks which of the lesson's two passages the server gives out. */
-async function issue(cookie: string, lessonId = 'home-row', passage: 0 | 1 = 0, turnstileToken = HUMAN) {
-  const random = vi.spyOn(Math, 'random').mockReturnValue(passage / 2);
+/** The lent lesson, and the place in it of the passage, that a log finishes. */
+function passageOf(log: Keystroke[]) {
+  for (const trial of PASSAGES) {
+    const passage = trial.passages.findIndex(({ text }) => replay(text, log) !== null);
+    if (passage >= 0) return { lessonId: trial.id, passage, count: trial.passages.length };
+  }
+  throw new Error('No lent passage is finished by this log');
+}
+
+/** Issues a run, making the server give out the passage `log` finishes. */
+async function issue(cookie: string, log = HOME, turnstileToken = HUMAN) {
+  const { lessonId, passage, count } = passageOf(log);
+  const random = vi.spyOn(Math, 'random').mockReturnValue(passage / count);
   const answer = await api<{ runId: string; token?: string }>('/runs', { cookie, body: { lessonId, turnstileToken } });
   random.mockRestore();
   return answer.data;
@@ -52,8 +62,8 @@ const finish = (cookie: string, run: { runId: string; token?: string }, keystrok
   api(`/runs/${run.runId}/finish`, { cookie, body: { keystrokes, token: run.token } });
 
 /** Issues a run, lets as long pass on the server as the log took to type, and sends it. */
-async function play(cookie: string, log = HOME, lessonId = 'home-row', passage: 0 | 1 = 0) {
-  const run = await issue(cookie, lessonId, passage);
+async function play(cookie: string, log = HOME) {
+  const run = await issue(cookie, log);
   wait(log.at(-1)![1] + 1000);
   return { run, answer: await finish(cookie, run, log) };
 }
@@ -62,21 +72,19 @@ const flagsOf = async (runId: string) =>
   (await env.DB.prepare('SELECT flags FROM runs WHERE id = ?').bind(runId).first<{ flags: string | null }>())!.flags;
 
 describe('a ranked run', () => {
-  it.each([
-    ['home-row-1', 'home-row', 0],
-    ['top-row-2', 'top-row', 1],
-    ['sentences-1', 'sentences', 0],
-    ['sentences-2', 'sentences', 1],
-  ] as const)('puts unevenly paced typing of %s on the board', async (passageId, lessonId, passage) => {
-    const { cookie } = await newPlayer();
+  it.each(Object.values(RECORDINGS).map(({ typist, log }) => [typist, log] as const))(
+    'puts real typing on the board: %s',
+    async (_typist, log) => {
+      const { cookie } = await newPlayer();
 
-    const { run, answer } = await play(cookie, UNEVEN_LOGS[passageId]!, lessonId, passage);
+      const { run, answer } = await play(cookie, log);
 
-    expect(answer.status).toBe(200);
-    expect(await flagsOf(run.runId)).toBeNull();
-    const { score } = answer.data.result as { score: number };
-    expect(await freshBoard()).toEqual([{ rank: 1, nickname: 'Brave Otter 27', score }]);
-  });
+      expect(answer.status).toBe(200);
+      expect(await flagsOf(run.runId)).toBeNull();
+      const { score } = answer.data.result as { score: number };
+      expect(await freshBoard()).toEqual([{ rank: 1, nickname: 'Brave Otter 27', score }]);
+    },
+  );
 
   it.each([
     ['a constant-rhythm script', SCRIPTED_120_MS, 'rhythm'],
@@ -139,10 +147,10 @@ describe('a ranked run', () => {
 
   it('is not issued without the bot check, or for a passage the browser chose', async () => {
     const { cookie } = await newPlayer();
-    const bot = await issue(cookie, 'home-row', 0, 'bot');
+    const bot = await issue(cookie, HOME, 'bot');
     const chosen = await api<{ runId: string; token?: string }>('/runs', {
       cookie,
-      body: { lessonId: 'home-row', passageId: 'home-row-1', turnstileToken: HUMAN },
+      body: { lessonId: 'recorded', passageId: 'child-fastest', turnstileToken: HUMAN },
     });
     wait(HOME.at(-1)![1] + 1000);
 
