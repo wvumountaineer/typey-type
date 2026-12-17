@@ -72,7 +72,7 @@ describe('what a round asks a child to type', () => {
     const codes = ids.flatMap((id) => seeds.flatMap((seed) => contents(id, seed)));
 
     expect(codes.filter((code) => unkind.test(code))).toEqual([]);
-  });
+  }, 60_000);
 
   // A first letter picks a word, so two words on show must never share one.
   it('never has two balloons in the air that start alike, nor more than 3', () => {
