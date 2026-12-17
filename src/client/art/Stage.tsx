@@ -7,6 +7,7 @@ import { mineScene } from './scenes/mine';
 import { swingScene } from './scenes/swing';
 import { shack } from './scenes/shack';
 import { toys } from './scenes/toys';
+import { jumpScene } from './scenes/jump';
 
 export interface SceneProps {
   round: Round;
@@ -24,7 +25,15 @@ export interface Scene {
 }
 
 /** A world's scene, once its art is drawn. A world missing here keeps the plain board. */
-export const SCENES: Partial<Record<WorldId, Scene>> = { balloons: balloonsScene, detective, mine: mineScene, shack, swing: swingScene, toys };
+export const SCENES: Partial<Record<WorldId, Scene>> = {
+  balloons: balloonsScene,
+  detective,
+  jump: jumpScene,
+  mine: mineScene,
+  shack,
+  swing: swingScene,
+  toys,
+};
 
 /**
  * The scene above what the player types: one picture with one label. The page's own text stays the typing target,
