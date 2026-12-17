@@ -1,8 +1,7 @@
-// Intent: the approved plan's journey: "new player, finish a lesson, reload shows progress, save code
-// restores it in a fresh browser", play that continues while the API is down, and a privacy notice
-// linked from the home screen.
+// Intent: the approved plan's journey: a new player finishes a round, keeps stars and goal progress
+// after a reload, and opens the next game; a save code restores it in a fresh browser; play continues
+// while the API is down; a break prompt never blocks; and a privacy notice is linked from home.
 import { expect, test, type Page } from '@playwright/test';
-import { UNEVEN_LOGS } from '../test/fixtures/uneven-logs';
 
 async function createPlayer(page: Page) {
   await page.goto('/');
@@ -15,20 +14,40 @@ async function createPlayer(page: Page) {
   return { nickname, code };
 }
 
-async function typeLesson(page: Page, title: string) {
-  await page.getByRole('button', { name: `Play ${title}` }).click();
-  const passage = (await page.getByTestId('passage').getAttribute('aria-label'))!;
-  await page.keyboard.type(passage, { delay: 40 });
-  await expect(page.getByRole('heading', { name: 'Finished' })).toBeVisible();
+/** Plays the Finger Match round on screen without a mistake, typing each letter as it is shown. */
+async function playFingerMatch(page: Page) {
+  await expect(page.getByText('Press the space bar to start.')).toBeVisible();
+  await page.keyboard.press('Space');
+  const won = page.getByRole('heading', { name: 'Round won' });
+  for (let letter = 1; !(await won.isVisible()); letter++) {
+    await page.keyboard.type((await page.getByTestId('target').getAttribute('aria-label'))!);
+    // The last letter replaces the board with the result.
+    await expect(won.or(page.locator(`progress[value="${letter}"]`))).toBeVisible();
+  }
 }
 
-async function expectHomeRowDone(page: Page, nickname: string) {
+const card = (page: Page, button: string) =>
+  page.getByRole('listitem').filter({ has: page.getByRole('button', { name: button }) });
+const goal = (page: Page, title: string) => page.getByRole('listitem').filter({ hasText: title });
+const badge = (page: Page, title: string) => page.getByRole('listitem').filter({ hasText: title });
+const DAILY = 'Win a star in 3 rounds today';
+const WEEKLY = 'Practice on 3 days this week';
+
+async function expectFingerMatchWon(page: Page, nickname: string) {
   await expect(page.getByRole('heading', { name: `Hi, ${nickname}` })).toBeVisible();
-  const card = page.getByRole('listitem').filter({ has: page.getByRole('button', { name: 'Play Home row' }) });
-  await expect(card.getByRole('img', { name: '3 of 3 stars' })).toBeVisible();
-  await expect(card).toContainText(/Best score [1-9]\d*/);
-  await expect(page.getByRole('listitem').filter({ hasText: 'First lesson finished' })).toContainText('Earned');
-  await expect(page.getByRole('listitem').filter({ hasText: 'Finish 3 lessons today' })).toContainText('1 of 3');
+  const game = card(page, 'Play Finger Match');
+  await expect(game.getByRole('img', { name: '3 of 3 stars' })).toBeVisible();
+  await expect(game).toContainText('5 of 5 rounds');
+  await expect(goal(page, DAILY)).toContainText('Done');
+  await expect(goal(page, WEEKLY)).toContainText('1 of 3');
+  await expect(badge(page, 'First star')).toContainText('Earned');
+  await expect(page.getByRole('button', { name: 'Play Block Mine' })).toBeVisible();
+}
+
+async function expectOneRound(page: Page, nickname: string) {
+  await expect(page.getByRole('heading', { name: `Hi, ${nickname}` })).toBeVisible();
+  await expect(card(page, 'Play Finger Match')).toContainText('1 of 5 rounds');
+  await expect(goal(page, DAILY)).toContainText('1 of 3');
 }
 
 async function restore(page: Page, code: string) {
@@ -38,65 +57,66 @@ async function restore(page: Page, code: string) {
   await page.getByRole('button', { name: 'Get my progress' }).click();
 }
 
-test('a new player finishes a lesson and gets the progress back in another browser', async ({ page, browser }) => {
+test('a new player wins a game, keeps it, opens the next and gets it back elsewhere', async ({ page, browser }) => {
   const { nickname, code } = await createPlayer(page);
+  await expect(page.getByRole('button', { name: 'Play Block Mine' })).toBeHidden();
 
-  await typeLesson(page, 'Home row');
-  await expect(page.getByText('Saved.', { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'All lessons' }).click();
-  await expectHomeRowDone(page, nickname);
+  await page.getByRole('button', { name: 'Play Finger Match' }).click();
+  for (let round = 1; round <= 5; round++) {
+    await playFingerMatch(page);
+    await expect(page.getByText('Saved.', { exact: true })).toBeVisible();
+    if (round < 5) await page.getByRole('button', { name: 'Next round' }).click();
+  }
+  await expect(page.getByRole('button', { name: 'Next game: Block Mine' })).toBeVisible();
+  await page.getByRole('button', { name: 'All games' }).click();
+  await expectFingerMatchWon(page, nickname);
   await page.reload();
-  await expectHomeRowDone(page, nickname);
+  await expectFingerMatchWon(page, nickname);
+
+  await page.getByRole('button', { name: 'Play Block Mine' }).click();
+  await expect(page.getByRole('heading', { name: 'Block Mine' })).toBeVisible();
+  await expect(page.getByText('Press the space bar to start.')).toBeVisible();
 
   const fresh = await (await browser.newContext()).newPage();
   await restore(fresh, code);
-  await expectHomeRowDone(fresh, nickname);
+  await expectFingerMatchWon(fresh, nickname);
 });
 
-test('a lesson played while the server is unreachable is saved once it is back', async ({ page, browser }) => {
+test('a round played while the server is unreachable is saved once it is back', async ({ page, browser }) => {
   const { nickname, code } = await createPlayer(page);
 
   await page.route('**/api/**', (route) => route.abort());
-  await typeLesson(page, 'Home row');
+  await page.getByRole('button', { name: 'Play Finger Match' }).click();
+  await playFingerMatch(page);
   await expect(page.getByText('Kept on this computer.')).toBeVisible();
   await page.reload();
   await expect(page.getByText('Saving is paused.')).toBeVisible();
-  await expectHomeRowStars(page);
+  await expectOneRound(page, nickname);
 
   await page.unroute('**/api/**');
   await page.reload();
-  await expectHomeRowDone(page, nickname);
+  await expect(page.getByText('Saving is paused.')).toBeHidden();
   const fresh = await (await browser.newContext()).newPage();
   await restore(fresh, code);
-  await expectHomeRowDone(fresh, nickname);
+  await expectOneRound(fresh, nickname);
+  // Only the server awards badges, so this one shows it has the round.
+  await expect(badge(fresh, 'First star')).toContainText('Earned');
 });
 
-async function expectHomeRowStars(page: Page) {
-  await expect(page.getByRole('img', { name: '3 of 3 stars' })).toHaveCount(1);
-}
+test('the break prompt after 20 minutes leaves the games playable', async ({ page }) => {
+  await createPlayer(page);
+  await page.evaluate(() =>
+    localStorage.setItem('typey-type:sitting', JSON.stringify({ since: Date.now() - 21 * 60_000, last: Date.now() })),
+  );
+  await page.reload();
+  const prompt = page.getByRole('status').filter({ hasText: 'playing for 20 minutes' });
+  await expect(prompt).toBeVisible();
 
-/** Types with recorded uneven pauses: a fixed delay would be kept off the board. */
-async function typeUnevenly(page: Page, passage: string) {
-  const recorded = UNEVEN_LOGS['sentences-1']!;
-  const pauses = recorded.slice(1).map(([, at], index) => at - recorded[index]![1]);
-  for (const [index, key] of [...passage].entries()) {
-    if (index > 0) await page.waitForTimeout(pauses[(index - 1) % pauses.length]!);
-    await page.keyboard.press(key === ' ' ? 'Space' : key);
-  }
-}
+  await page.getByRole('button', { name: 'Play Finger Match' }).click();
+  await playFingerMatch(page);
+  await prompt.getByRole('button', { name: 'Okay' }).click();
 
-test('a ranked run puts the player on the world leaderboard', async ({ page }) => {
-  const { nickname } = await createPlayer(page);
-
-  await page.getByRole('button', { name: 'Play Home row' }).click();
-  await typeUnevenly(page, (await page.getByTestId('passage').getAttribute('aria-label'))!);
-  await expect(page.getByText('Saved.', { exact: true })).toBeVisible();
-  await expect(page.getByText('This round does not count')).toBeHidden();
-  const score = (await page.locator('.stats div').filter({ hasText: 'Score' }).locator('dd').textContent())!;
-  await page.getByRole('button', { name: 'Leaderboard' }).click();
-
-  await expect(page.getByRole('row').filter({ hasText: nickname }).getByRole('cell').last()).toHaveText(score);
-  await expect(page.getByText(`Your place: 1, with a score of ${score}.`)).toBeVisible();
+  await expect(prompt).toBeHidden();
 });
 
 test('the privacy notice is one click from home and names the site', async ({ page }) => {
