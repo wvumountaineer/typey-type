@@ -1,6 +1,6 @@
 import { applyD1Migrations } from 'cloudflare:test';
 import { env, exports } from 'cloudflare:workers';
-import { afterEach, beforeAll, beforeEach, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, expect, vi } from 'vitest';
 import type { Env as AppEnv } from '../../src/worker/env';
 import type { Me } from '../../src/shared/api';
 import type { Recorded } from '../fixtures/game-logs';
@@ -45,6 +45,24 @@ export async function api<T = Record<string, unknown>>(
     body: options.body === undefined ? undefined : JSON.stringify(options.body),
   });
   return { status: response.status, headers: response.headers, data: (await response.json()) as T };
+}
+
+/**
+ * Sends `allowed` + 1 requests for one key, then as many for a second key, and checks that neither key is
+ * stopped within `allowed` and that one is stopped at its last request. Miniflare's rate limiter counts each
+ * key in fixed windows that turn over with the wall clock's minute, a clock the test cannot hold still: a
+ * burst that crosses a turn starts counting again and is never stopped. A test ends within its 30 s timeout,
+ * so at most one of the two bursts crosses a turn.
+ */
+export async function expectStoppedAfter(allowed: number, status: number, send: (key: 0 | 1) => Promise<number>) {
+  const lastStatuses = [];
+  for (const key of [0, 1] as const) {
+    const statuses = [];
+    for (let attempt = 0; attempt <= allowed; attempt++) statuses.push(await send(key));
+    expect(statuses.slice(0, allowed)).toEqual(Array<number>(allowed).fill(status));
+    lastStatuses.push(statuses[allowed]);
+  }
+  expect(lastStatuses).toContain(429);
 }
 
 export async function newPlayer(nickname = 'Brave Otter 27') {

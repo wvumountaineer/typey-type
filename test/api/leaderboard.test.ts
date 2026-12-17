@@ -11,7 +11,7 @@ import { FLAGGED, hide, restore } from '../../src/worker/moderation';
 import { RECORDINGS } from '../fixtures/recordings';
 import { SCRIPTED_120_MS, SCRIPTED_5_MS } from '../fixtures/scripted-logs';
 import { lendTrials, PASSAGES } from '../fixtures/trial-passages';
-import { api, HUMAN, newPlayer, useDatabaseAndTurnstile } from './helpers';
+import { api, expectStoppedAfter, HUMAN, newPlayer, useDatabaseAndTurnstile } from './helpers';
 
 useDatabaseAndTurnstile();
 lendTrials();
@@ -240,35 +240,26 @@ describe('the board', () => {
 
 describe('rate limits', () => {
   it('stops one player after 20 run starts a minute, without stopping others', async () => {
-    const eager = await newPlayer();
+    const eager = [await newPlayer(), await newPlayer()];
     const other = await newPlayer();
     const start = async (cookie: string) =>
       (await api('/runs', { cookie, body: { lessonId: 'home-row' } })).status;
 
-    const statuses = [];
-    for (let attempt = 0; attempt < 21; attempt++) statuses.push(await start(eager.cookie));
-
-    expect(statuses).toEqual([...Array<number>(20).fill(201), 429]);
+    await expectStoppedAfter(20, 201, (key) => start(eager[key]!.cookie));
     expect(await start(other.cookie)).toBe(201);
   });
 
   it('stops one player after 20 finishes a minute', async () => {
-    const { cookie } = await newPlayer();
-    const run = await issue(cookie);
+    const players = [await newPlayer(), await newPlayer()];
+    const runs = [await issue(players[0]!.cookie), await issue(players[1]!.cookie)];
 
-    const statuses = [];
-    for (let attempt = 0; attempt < 21; attempt++) statuses.push((await finish(cookie, run, [])).status);
-
-    expect(statuses).toEqual([...Array<number>(20).fill(422), 429]);
+    await expectStoppedAfter(20, 422, async (key) => (await finish(players[key]!.cookie, runs[key]!, [])).status);
   });
 
   it('stops one address after 300 requests a minute, without stopping others', async () => {
     const read = async (ip: string) => (await api('/leaderboard/all-time', { ip })).status;
 
-    const statuses = [];
-    for (let attempt = 0; attempt < 301; attempt++) statuses.push(await read('busy'));
-
-    expect(statuses).toEqual([...Array<number>(300).fill(200), 429]);
+    await expectStoppedAfter(300, 200, (key) => read(`busy-${key}`));
     expect(await read('quiet')).toBe(200);
   });
 });
