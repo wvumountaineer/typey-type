@@ -86,13 +86,24 @@ After changing `src/worker/schema.ts`, run `npm run db:generate` and commit the 
 - `src/shared` rules both sides use: typing engine, the games and their content, awards, names
 - `docs` retention policy and security program
 
-## Before publishing
+## Deploying
 
-`wrangler.jsonc` has separate `preview` and `production` environments. Nothing here deploys. Before the first deploy:
+The site is at `https://typey-type.com`. `wrangler.jsonc` has a `preview` and a `production` environment, each with its own
+D1 database and Turnstile widget (their ids and site keys are in the file; both are public). Deploys run from a computer
+that holds a Cloudflare API token, as `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`:
 
-1. Set the operator's name and contact email in `src/shared/site.ts`; the privacy notice shows both.
-2. Create a Turnstile widget (invisible) and set `TURNSTILE_SITE_KEY` in `wrangler.jsonc` and
-   `TURNSTILE_SECRET_KEY` with `wrangler secret put`, per environment. Without them nobody can create a player.
-   Set `RUN_TOKEN_SECRET` the same way, to a long random value. Without it no run reaches the leaderboard.
-3. Create the `preview` and `production` D1 databases and apply the migrations to each.
-4. Attach `typey-type.com` to the production Worker.
+```sh
+npm run build
+npx wrangler d1 migrations apply DB --env production --remote   # before the deploy that needs them
+npx wrangler deploy --env production
+npx wrangler deploy -c redirect/wrangler.jsonc                  # www.typey-type.com -> typey-type.com, 301
+```
+
+The production Worker is reachable only at the domain; its workers.dev and preview addresses are off. Each environment
+needs two secrets, set once with `wrangler secret bulk --env <name>`: `TURNSTILE_SECRET_KEY` (rotate it in the
+Turnstile widget if lost) and `RUN_TOKEN_SECRET`, a long random value. Without the first nobody can create a player;
+without the second no run reaches the leaderboard.
+
+Cloudflare Web Analytics is on for the domain with automatic setup, so the page gets Cloudflare's cookieless
+beacon; `public/_headers` lets only that script and its reporting address through. `privacy@typey-type.com`
+forwards to the operator through Email Routing.
