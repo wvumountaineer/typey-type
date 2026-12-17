@@ -105,14 +105,14 @@ export const CHAPTERS: Chapter[] = [
   {
     number: 3,
     title: 'Bottom row',
-    keyGroups: ['vm', 'bn', 'cx', 'z'],
+    keyGroups: ['vm', 'bn', 'c,', 'xz', '.'],
     games: ['finger-match', 'word-train', 'word-drops', 'code-lock'],
   },
   {
-    // Shift is the new skill: a capital is typed with the shift key on the other hand.
+    // Shift is the new skill: a capital or a shifted mark is typed with the Shift key on the other hand.
     number: 4,
     title: 'Capitals and marks',
-    keyGroups: ['ASDFGHJKL', 'QWERTYUIOP', 'ZXCVBNM', '.,', "?'"],
+    keyGroups: ['ABCDEFGHIJKLMNOPQRSTUVWXYZ', '?', '!', "'"],
     games: ['pick-a-path', 'memory-flash', 'pace-race', 'careful-climb'],
   },
 ];
@@ -214,6 +214,9 @@ export const GOALS: Goal[] = [
 /** A round earns a star from this accuracy; the later entries earn more. */
 export const STAR_ACCURACY = [0.8, 0.9, 0.97];
 
+/** The words a minute, at 90% of keys right in a ranked Speed Trial run, that each speed rank badge asks for. */
+export const SPEED_RANKS = [10, 16, 22, 28, 34, 40] as const;
+
 export const BADGE_FAMILIES = ['Path', 'Skill', 'Habit', 'Explorer'] as const;
 
 export const BADGES = [
@@ -223,6 +226,12 @@ export const BADGES = [
   { id: 'bottom-row-master', family: 'Path', title: 'Bottom row mastered' },
   { id: 'capitals-master', family: 'Path', title: 'Capitals and marks mastered' },
   { id: 'clean-round', family: 'Skill', title: 'A round with no mistakes' },
+  { id: 'speed-rank-10', family: 'Skill', title: 'Speed rank: 10 words a minute' },
+  { id: 'speed-rank-16', family: 'Skill', title: 'Speed rank: 16 words a minute' },
+  { id: 'speed-rank-22', family: 'Skill', title: 'Speed rank: 22 words a minute' },
+  { id: 'speed-rank-28', family: 'Skill', title: 'Speed rank: 28 words a minute' },
+  { id: 'speed-rank-34', family: 'Skill', title: 'Speed rank: 34 words a minute' },
+  { id: 'speed-rank-40', family: 'Skill', title: 'Speed rank: 40 words a minute' },
   { id: 'gold-master', family: 'Skill', title: '3 stars on a chapter’s last game' },
   { id: 'every-balloon', family: 'Skill', title: 'Caught every balloon' },
   { id: 'fastest-pacer', family: 'Skill', title: 'Beat the fastest pacer' },

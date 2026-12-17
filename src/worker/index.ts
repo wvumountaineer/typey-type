@@ -271,6 +271,7 @@ app.post('/runs/:id/finish', addressLimit, signedIn, playerLimit('finish'), asyn
           day: acceptedDay(day, now),
           keystrokes: JSON.stringify(keystrokes),
           flags: flags.length > 0 ? flags.join(',') : null,
+          ranked: entries.length > 0,
         })
         .where(and(eq(runs.id, runId), eq(runs.status, 'started')))
         .returning({ id: runs.id }),

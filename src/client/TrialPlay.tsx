@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { localDay } from '../shared/awards';
 import { RANK_ACCURACY, type Trial } from '../shared/definitions';
+import { READY_KEY } from '../shared/games';
 import { MAX_KEYSTROKES, press, replay, START, type Keystroke, type Result, type TypingState } from '../shared/typing';
 import { call } from './api';
 import { notePlay } from './breaks';
 import { Typed } from './games/Board';
 import type { PendingRun } from './store';
+import { sync } from './sync';
 import { botCheckToken } from './turnstile';
-
-const READY_KEY = ' ';
 
 interface Issued {
   passage: { id: string; text: string };
@@ -19,6 +19,8 @@ interface Issued {
 
 /** The server picks the passage and signs the run. Without a connection a passage is chosen here, unranked. */
 async function issue(trial: Trial): Promise<Issued | 'locked'> {
+  // Rounds still on their way can be what opened this trial.
+  await sync();
   const turnstileToken = await botCheckToken();
   if (turnstileToken) {
     const answer = await call<{ runId: string; passageId: string; token?: string }>('/runs', {

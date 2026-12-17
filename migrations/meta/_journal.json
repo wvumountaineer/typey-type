@@ -22,6 +22,13 @@
       "when": 1797465297989,
       "tag": "0002_supreme_blizzard",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1797515477674,
+      "tag": "0003_old_wolverine",
+      "breakpoints": true
     }
   ]
 }

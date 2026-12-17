@@ -38,6 +38,16 @@ describe('finger chart', () => {
   });
 });
 
+describe('the finger a new key is taught with', () => {
+  it('names the Shift pinky of the other hand for a capital or a mark', () => {
+    expect(fingerFor('A')).toBe('your left pinky, holding Shift with your right pinky');
+    expect(fingerFor('J')).toBe('your right pointer finger, holding Shift with your left pinky');
+    expect(fingerFor('?')).toBe('your right pinky, holding Shift with your left pinky');
+    expect(fingerFor('!')).toBe('your left pinky, holding Shift with your right pinky');
+    expect(fingerFor("'")).toBe('your right pinky');
+  });
+});
+
 describe('Shift', () => {
   it('is pressed by the pinky of the hand that is not typing', () => {
     expect(pressFor('A')?.shift).toEqual({ key: 'rshift', finger: 'R5' });

@@ -38,6 +38,8 @@ export const runs = sqliteTable(
     day: text('day'),
     /** Why a ranked run looks scripted, comma-separated; null when nothing does. */
     flags: text('flags'),
+    /** A Speed Trial run that went on the boards: signed by the server and at 90% accuracy. */
+    ranked: integer('ranked', { mode: 'boolean' }).notNull().default(false),
     /** A moderator's decision, if one was made. */
     review: text('review', { enum: ['hidden', 'restored'] }),
   },

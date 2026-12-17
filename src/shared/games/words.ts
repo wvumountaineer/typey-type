@@ -44,7 +44,7 @@ cabin cactus camera candle canoe carpet carrot castle cookie copper corner cousi
 bunch bench branch brave bring broom brook breeze bounce bundle button bucket bamboo`
   .split(/\s+/);
 
-/** Names, sentence starts and words with a mark: chapter 4. Each uses a capital or . , ? ' */
+/** Names, sentence starts and words with a mark. Each needs a key of chapter 3 (. ,) or 4 (a capital, ? ! '). */
 const CAPITALS_AND_MARKS = `Dad Mom Mia Ben Sam Ann Zoe Tom Max Kim Leo Ava Eli Amy Joe Ian Ned Pip Roy Sue Val Jan Meg Rex Zed
 Ada Bo Cy Di Ed Jo Al Vi
 I'm I'll It's We're He's She's Don't Can't Won't Isn't Let's That's There's Here's
@@ -55,6 +55,8 @@ Monday Tuesday Friday Saturday Sunday June July March April August
 Hello Please Thanks Today Maybe Never Always Every Under Over After Before When Where What Which
 Morning Evening Winter Summer Spring Autumn Pond River Lake Forest Garden Market Castle
 Ben's Mia's Sam's Dad's Mom's Zoe's Leo's Max's
+Yes! Wow! Go! No! Hey! Hi! Yay! Hooray! Stop! Look! Run! Help! Wait! Whoa! Great! Super! Oh! Ha! Hurry!
+yay! wow! go! stop! look! run! wait! help! hurry! hooray! hey! boo!
 apple. banana, carrot? dinner. morning, evening? window. basket, bridge? yellow. zebra, blanket?`
   .split(/\s+/);
 
@@ -94,4 +96,8 @@ export const PHRASES = [
   "Let's climb the hill, then rest.",
   'Nina saw a squid, a whale and a seal.',
   'A tall tree shades the pool in June.',
+  'Look out for the big dog!',
+  'Hooray, we won the game!',
+  'Wow, what a tall tree!',
+  "Stop, Max, and wait for me!",
 ];

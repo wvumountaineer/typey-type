@@ -1,0 +1,1 @@
+ALTER TABLE `runs` ADD `ranked` integer DEFAULT false NOT NULL;

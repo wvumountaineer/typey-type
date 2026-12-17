@@ -9,7 +9,9 @@ import { PHRASES, WORDS } from '../../src/shared/games/words';
 
 const HOME = 'asdfghjkl; ';
 const TOP = 'eirutywoqp';
-const LOWER = `${HOME}${TOP}vmbncxz`;
+const BASE = `${HOME}${TOP}`;
+const CAPITALS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+const LOWER = `${BASE}vmbncxz.,`;
 /** The keys each round may use, as the plan teaches them: a few more at each first-game round. */
 const TAUGHT: Record<string, string> = {
   'c1-finger-match-1': 'fj',
@@ -20,22 +22,22 @@ const TAUGHT: Record<string, string> = {
   'c2-pick-a-path-2': `${HOME}eiru`,
   'c2-pick-a-path-3': `${HOME}eiruty`,
   'c2-pick-a-path-4': `${HOME}eirutywo`,
-  'c3-finger-match-1': `${HOME}${TOP}vm`,
-  'c3-finger-match-2': `${HOME}${TOP}vmbn`,
-  'c3-finger-match-3': `${HOME}${TOP}vmbncx`,
-  'c3-finger-match-4': LOWER,
-  'c4-pick-a-path-1': `${LOWER}ASDFGHJKL`,
-  'c4-pick-a-path-2': `${LOWER}ASDFGHJKLQWERTYUIOP`,
-  'c4-pick-a-path-3': `${LOWER}ASDFGHJKLQWERTYUIOPZXCVBNM`,
-  'c4-pick-a-path-4': `${LOWER}ASDFGHJKLQWERTYUIOPZXCVBNM.,`,
+  'c3-finger-match-1': `${BASE}vm`,
+  'c3-finger-match-2': `${BASE}vmbn`,
+  'c3-finger-match-3': `${BASE}vmbnc,`,
+  'c3-finger-match-4': `${BASE}vmbnc,xz`,
+  'c3-finger-match-5': LOWER,
+  'c4-pick-a-path-1': `${LOWER}${CAPITALS}`,
+  'c4-pick-a-path-2': `${LOWER}${CAPITALS}?`,
+  'c4-pick-a-path-3': `${LOWER}${CAPITALS}?!`,
+  'c4-pick-a-path-4': `${LOWER}${CAPITALS}?!'`,
 };
-const CAPITALS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-const EVERYTHING = `${LOWER}${CAPITALS}.,?'`;
+const EVERYTHING = `${LOWER}${CAPITALS}?!'`;
 /** The keys a chapter adds, which its later games lean on. */
-const NEW_IN: Record<string, string> = { c3: 'vmbncxz', c4: `${CAPITALS}.,?'` };
+const NEW_IN: Record<string, string> = { c3: 'vmbncxz.,', c4: `${CAPITALS}?!'` };
 const taughtBy = (id: string) =>
   TAUGHT[id] ??
-  (id.startsWith('c1-') ? HOME : id.startsWith('c2-') ? `${HOME}${TOP}` : id.startsWith('c3-') ? LOWER : EVERYTHING);
+  (id.startsWith('c1-') ? HOME : id.startsWith('c2-') ? BASE : id.startsWith('c3-') ? LOWER : EVERYTHING);
 
 const SEEDS = Array.from({ length: 200 }, (_, seed) => seed);
 const contents = (id: string, seed: number) => {
@@ -60,11 +62,16 @@ describe('what a round asks a child to type', () => {
     expect([...WORDS, ...PHRASES].filter((text) => ![...text].every((key) => allowed.has(key)))).toEqual([]);
   });
 
+  // The list is kept here apart from the game's own so that a word missing there shows up: whole words a
+  // child must never be shown in a lock code, found by counting codes from 100,000 seeds of each round.
   it('never deals a code that spells something unkind', () => {
+    const unkind =
+      /ass|fag|cum|nig|vag|xxx|cunt|nazi|coon|cock|jizz|spic|kike|dick|twat|dyke|porn|bum|shit|fuck|piss|crap|slut|tits|boob|butt|damn|bitch|rape|homo/;
     const ids = [1, 3].flatMap((chapter) => [1, 2, 3].map((level) => `c${chapter}-code-lock-${level}`));
-    const codes = ids.flatMap((id) => SEEDS.flatMap((seed) => contents(id, seed)));
+    const seeds = Array.from({ length: 30_000 }, (_, seed) => seed);
+    const codes = ids.flatMap((id) => seeds.flatMap((seed) => contents(id, seed)));
 
-    expect(codes.filter((code) => /ass|fag|cum|nig|vag|xxx/.test(code))).toEqual([]);
+    expect(codes.filter((code) => unkind.test(code))).toEqual([]);
   });
 
   // A first letter picks a word, so two words on show must never share one.
@@ -104,11 +111,11 @@ describe('what a round asks a child to type', () => {
     }
   });
 
-  it('makes most of a chapter 3 code from the bottom row', () => {
+  it('makes most of a chapter 3 code from its new keys', () => {
     const typed = ['c3-code-lock-1', 'c3-code-lock-2', 'c3-code-lock-3'].flatMap((id) =>
       SEEDS.flatMap((seed) => contents(id, seed).flatMap((code) => [...code])),
     );
 
-    expect(typed.filter((key) => 'vmbncxz'.includes(key)).length / typed.length).toBeGreaterThan(0.5);
+    expect(typed.filter((key) => 'vmbncxz.,'.includes(key)).length / typed.length).toBeGreaterThan(0.5);
   });
 });

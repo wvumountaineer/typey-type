@@ -75,6 +75,8 @@ export interface Stats {
   cameBack: boolean;
   /** Whether a Speed Trial run has been finished. */
   trialRun: boolean;
+  /** Words a minute of the fastest ranked Speed Trial run, 0 when there is none. */
+  bestRankedWpm: number;
 }
 
 /** Whether any day, or week, the player has played met its goal. */
@@ -104,6 +106,12 @@ export function earnedBadges(stats: Stats): BadgeId[] {
     'eight-games': games >= 8,
     'came-back': stats.cameBack,
     'speed-trial': stats.trialRun,
+    'speed-rank-10': stats.bestRankedWpm >= 10,
+    'speed-rank-16': stats.bestRankedWpm >= 16,
+    'speed-rank-22': stats.bestRankedWpm >= 22,
+    'speed-rank-28': stats.bestRankedWpm >= 28,
+    'speed-rank-34': stats.bestRankedWpm >= 34,
+    'speed-rank-40': stats.bestRankedWpm >= 40,
   };
   return (Object.keys(earned) as BadgeId[]).filter((id) => earned[id]);
 }

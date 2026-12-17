@@ -59,7 +59,7 @@ describe('goals', () => {
 });
 
 describe('badges', () => {
-  const nothing: Stats = { rounds: [], days: [], finished: 0, bestAccuracy: 0, played: [], cameBack: false, trialRun: false };
+  const nothing: Stats = { rounds: [], days: [], finished: 0, bestAccuracy: 0, played: [], cameBack: false, trialRun: false, bestRankedWpm: 0 };
 
   it('gives none for nothing', () => {
     expect(earnedBadges(nothing)).toEqual([]);
@@ -97,5 +97,15 @@ describe('badges', () => {
       expect.arrayContaining(['top-row-master', 'bottom-row-master', 'capitals-master']),
     );
     expect(earnedBadges({ ...nothing, trialRun: true })).toEqual(['speed-trial']);
+  });
+
+  it('gives each speed rank from its words a minute, none below 10', () => {
+    const ranks = (bestRankedWpm: number) =>
+      earnedBadges({ ...nothing, bestRankedWpm }).filter((id) => id.startsWith('speed-rank'));
+
+    expect(ranks(9.9)).toEqual([]);
+    expect(ranks(10)).toEqual(['speed-rank-10']);
+    expect(ranks(27.9)).toEqual(['speed-rank-10', 'speed-rank-16', 'speed-rank-22']);
+    expect(ranks(40)).toHaveLength(6);
   });
 });

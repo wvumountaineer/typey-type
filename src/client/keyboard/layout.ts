@@ -167,10 +167,12 @@ export function fingerLine(character: string | null): string {
     : `Press ${withFinger}.`;
 }
 
-/** "your left pointer finger", for the new-keys list and the Sky Spotter prompt. */
+/** "your left pointer finger", for the new-keys list and the Sky Spotter prompt; a shifted key adds the Shift hand. */
 export function fingerFor(character: string): string {
   const press = pressFor(character);
-  return press ? `your ${spoken(press.finger)}` : 'a finger';
+  if (!press) return 'a finger';
+  const finger = `your ${spoken(press.finger)}`;
+  return press.shift ? `${finger}, holding Shift with your ${spoken(press.shift.finger)}` : finger;
 }
 
 /**

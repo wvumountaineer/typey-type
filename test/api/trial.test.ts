@@ -38,13 +38,15 @@ const start = (cookie: string) =>
 
 const textOf = (passageId: string) => TRIALS[0]!.passages.find((passage) => passage.id === passageId)!.text;
 
-async function typeTrial(cookie: string, slips: number) {
-  const run = (await start(cookie)).data;
-  const log = typedLog(textOf(run.passageId), slips);
+async function typeTrial(cookie: string, slips: number, stretch = 1, ranked = true) {
+  const run = ranked
+    ? (await start(cookie)).data
+    : (await api<{ runId: string; passageId: string }>('/runs', { cookie, body: { lessonId: 'speed-trial' } })).data;
+  const log = typedLog(textOf(run.passageId), slips, stretch);
   vi.setSystemTime(Date.now() + log.at(-1)![1] + 1000);
   const answer = await api<{ result: { score: number; accuracy: number }; progress: Me['progress'] }>(
     `/runs/${run.runId}/finish`,
-    { cookie, body: { keystrokes: log, token: run.token, day: periodKey('day', Date.now()) } },
+    { cookie, body: { keystrokes: log, token: (run as { token?: string }).token, day: periodKey('day', Date.now()) } },
   );
   return { log, answer, text: textOf(run.passageId) };
 }
@@ -112,5 +114,40 @@ describe('the Speed Trial', () => {
     expect(answer.data.progress.days).toEqual([]);
     expect(answer.data.progress.achievements).toContain('speed-trial');
     expect(answer.data.progress.achievements).not.toContain('clean-round');
+  });
+
+  // The plan's Skill badges: 6 speed ranks, 10 to 40 words a minute, at 90% or more of keys right.
+  const ranks = (answer: { data: { progress: Me['progress'] } }) =>
+    answer.data.progress.achievements.filter((id) => id.startsWith('speed-rank')).sort();
+
+  it('gives every speed rank to a ranked run of about 60 words a minute', async () => {
+    const { cookie } = await newPlayer();
+    await masterChapter3(cookie);
+
+    const { answer } = await typeTrial(cookie, 5);
+
+    expect(ranks(answer)).toEqual(['speed-rank-10', 'speed-rank-16', 'speed-rank-22', 'speed-rank-28', 'speed-rank-34', 'speed-rank-40']);
+  });
+
+  it('gives only the first rank to a ranked run of about 12 words a minute', async () => {
+    const { cookie } = await newPlayer();
+    await masterChapter3(cookie);
+
+    const { answer } = await typeTrial(cookie, 5, 5);
+
+    expect(ranks(answer)).toEqual(['speed-rank-10']);
+  });
+
+  it.each([
+    ['a fast run below 90% accuracy', 30, true],
+    ['a fast run the server did not sign', 5, false],
+  ])('gives no speed rank for %s', async (_name, slips, ranked) => {
+    const { cookie } = await newPlayer();
+    await masterChapter3(cookie);
+
+    const { answer } = await typeTrial(cookie, slips, 1, ranked);
+
+    expect(answer.status).toBe(200);
+    expect(ranks(answer)).toEqual([]);
   });
 });

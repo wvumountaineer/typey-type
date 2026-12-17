@@ -59,6 +59,17 @@ export async function award(db: Db, playerId: string, runId: string, now: number
     .select({ finished: sql<number>`count(*)` })
     .from(runs)
     .where(and(finishedBy(playerId), sql`not ${roundRun}`));
+  // A run held off the boards as scripted counts only once a moderator restores it.
+  const [best] = await db
+    .select({ wpm: sql<number>`coalesce(max(${runs.wpm}), 0)` })
+    .from(runs)
+    .where(
+      and(
+        finishedBy(playerId),
+        eq(runs.ranked, true),
+        sql`(${runs.review} = 'restored' or (${runs.review} is null and ${runs.flags} is null))`,
+      ),
+    );
   const perRound = await db
     .select({ id: runs.lessonId, days: sql<number>`count(distinct ${runs.day})` })
     .from(runs)
@@ -87,6 +98,7 @@ export async function award(db: Db, playerId: string, runId: string, now: number
     played: perRound.map((row) => row.id),
     cameBack: perRound.some((row) => findRound(row.id) && row.days > 1),
     trialRun: trials[0]!.finished > 0,
+    bestRankedWpm: best!.wpm,
   });
   for (const achievementId of badges) {
     await db.insert(achievements).values({ playerId, achievementId, runId, earnedAt: now }).onConflictDoNothing();

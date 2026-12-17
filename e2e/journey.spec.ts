@@ -237,6 +237,27 @@ test('chapters 3 and 4 open in turn and the Speed Trial ranks after chapter 3', 
   }
 });
 
+test('the Speed Trial opens even while the rounds that opened it are still waiting to save', async ({ page }) => {
+  test.setTimeout(240_000);
+  await createPlayer(page);
+  await page.route('**/api/runs/*/finish', (route) => route.abort());
+  await chapter(page, 3).getByRole('button', { name: 'Skip test: Code Lock' }).click();
+  for (let round = 1; round <= 3; round++) {
+    await playCodeLock(page);
+    if (round < 3) await page.getByRole('button', { name: 'Next round' }).click();
+  }
+  await page.getByRole('button', { name: 'All games' }).click();
+  const trial = page.getByRole('region', { name: 'Speed Trial' });
+  await expect(trial.getByRole('button', { name: 'Start the Speed Trial' })).toBeVisible();
+
+  // The server has not heard of the skip test yet; starting the trial sends it first.
+  await page.unroute('**/api/runs/*/finish');
+  await trial.getByRole('button', { name: 'Start the Speed Trial' }).click();
+
+  await expect(page.getByText('Press the space bar to start.')).toBeVisible({ timeout: 45_000 });
+  await expect(page.getByText('opens once chapter')).toBeHidden();
+});
+
 test('the break prompt after 20 minutes leaves the games playable', async ({ page }) => {
   await createPlayer(page);
   await page.evaluate(() =>
