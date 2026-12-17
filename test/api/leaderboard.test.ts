@@ -207,7 +207,7 @@ describe('the board', () => {
   });
 
   it('tells browsers to ask again even when the stored copy carries the zone browser cache time', async () => {
-    // Intent: reviewer finding leaderboard-browser-cache; the live edge stamped max-age=14400 on a hit.
+    // The live edge stamps the zone's browser cache time (14400 s) on stored copies.
     const stored = Response.json({ entries: [] }, { headers: { 'Cache-Control': 'public, max-age=14400, s-maxage=60' } });
     await caches.default.put('https://typey-type.com/api/leaderboard/all-time', stored);
 
