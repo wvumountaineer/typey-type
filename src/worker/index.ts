@@ -288,6 +288,8 @@ app.post('/runs/:id/finish', addressLimit, signedIn, playerLimit('finish'), asyn
   });
 });
 
+const BOARD_CACHE_CONTROL = 'public, max-age=0, s-maxage=60';
+
 app.get('/leaderboard/:board', addressLimit, async (c) => {
   const board = c.req.param('board');
   if (!isBoardId(board)) return c.json({ error: 'unknown-board' }, 404);
@@ -295,9 +297,15 @@ app.get('/leaderboard/:board', addressLimit, async (c) => {
   // the custom domain only.
   const key = new URL(`/api/leaderboard/${board}`, c.req.url).href;
   const cached = await caches.default.match(key);
-  if (cached) return new Response(cached.body, cached);
+  if (cached) {
+    const hit = new Response(cached.body, cached);
+    // The zone's browser cache time is stamped on stored copies (14400 s on the live site); a browser
+    // must keep asking, or a player's own score would be missing from the list for hours.
+    hit.headers.set('Cache-Control', BOARD_CACHE_CONTROL);
+    return hit;
+  }
   const response = c.json({ entries: await topEntries(drizzle(c.env.DB), board) });
-  response.headers.set('Cache-Control', 'public, max-age=0, s-maxage=60');
+  response.headers.set('Cache-Control', BOARD_CACHE_CONTROL);
   await caches.default.put(key, response.clone());
   return response;
 });

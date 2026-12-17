@@ -206,6 +206,15 @@ describe('the board', () => {
     expect(await freshBoard()).toHaveLength(1);
   });
 
+  it('tells browsers to ask again even when the stored copy carries the zone browser cache time', async () => {
+    // Intent: reviewer finding leaderboard-browser-cache; the live edge stamped max-age=14400 on a hit.
+    const stored = Response.json({ entries: [] }, { headers: { 'Cache-Control': 'public, max-age=14400, s-maxage=60' } });
+    await caches.default.put('https://typey-type.com/api/leaderboard/all-time', stored);
+
+    const hit = await api('/leaderboard/all-time');
+    expect(hit.headers.get('cache-control')).toBe('public, max-age=0, s-maxage=60');
+  });
+
   it('has no board by another name, and ranks nobody who is not signed in', async () => {
     expect((await api('/leaderboard/nope')).status).toBe(404);
     expect((await api('/leaderboard/all-time/me')).status).toBe(401);
