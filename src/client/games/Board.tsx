@@ -131,7 +131,7 @@ function SpriteBoard({ state, at }: { state: MemoryFlash; at: number }) {
   return (
     <>
       <p>
-        Sprite {state.index + 1} of {state.words.length}.
+        Order {state.index + 1} of {state.words.length}.
       </p>
       <p className="passage centered">
         {shown ? (
