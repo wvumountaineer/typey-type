@@ -91,10 +91,9 @@ function BalloonBoard({ state, at }: { state: WordDrops; at: number }) {
 function LockBoard({ state }: { state: CodeLock }) {
   return (
     <>
-      <p className="locks" role="img" aria-label={`${state.index} of ${state.codes.length} locks open`}>
-        {state.codes.map((_, index) => (
-          <span key={index}>{index < state.index ? '🔓' : '🔒'}</span>
-        ))}
+      {/* The canal scene draws the locks; this keeps what the old row said for screen readers. */}
+      <p className="sr-only">
+        {state.index} of {state.codes.length} locks open
       </p>
       <p className="passage centered">
         <Typed text={state.codes[state.index]!} at={state.typed} />

@@ -119,7 +119,6 @@ kbd { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 1.2rem; 
 .sky { position: relative; height: 22rem; overflow: hidden; background: var(--panel); border: 1px solid var(--line); border-bottom: 0.75rem solid var(--done); border-radius: 0.75rem; }
 .balloon { position: absolute; font-size: 1.5rem; padding: 0.35rem 0.9rem; border: 2px solid var(--line); border-radius: 50%; background: var(--bg); white-space: nowrap; }
 .balloon.locked, .hooks li.locked { border-color: var(--accent); }
-.locks { display: flex; flex-wrap: wrap; gap: 0.4rem; font-size: 1.4rem; }
 .hooks { list-style: none; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 1rem; }
 .hooks li { font-size: 1.6rem; background: var(--panel); border: 2px solid var(--line); border-radius: 0.75rem; padding: 1rem 1.5rem; }
 .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
