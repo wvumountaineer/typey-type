@@ -17,13 +17,13 @@ year, and whenever the site starts to collect something new or adds an outside s
 | Guessing save codes | Five random words (about 43 bits), Turnstile, and five tries a minute per address |
 | A leaked database | No names, emails or addresses are held. Save codes are hashed, but 43 bits can be searched by someone holding the database, and player numbers work as sign-ins: treat a leak as exposing every player, and replace numbers and codes |
 | Personal details typed into the game | No free text is stored; names come from fixed lists, and the server refuses anything else |
-| Injected or third-party scripts | Content Security Policy in `public/_headers` allows only the site and Cloudflare Turnstile |
+| Injected or third-party scripts | Content Security Policy in `public/_headers` allows only the site, Cloudflare Turnstile and Cloudflare's Web Analytics beacon |
 | Addresses ending up in logs | Workers Logs are off; the Worker logs no requests; Turnstile is not sent the address |
 | Outdated dependencies | `npm audit` and updates at each yearly review and before a release |
 
 ## Providers
 
-Cloudflare (hosting, database, Turnstile, rate limiting) is the only provider that handles player data. Accounts that can
+Cloudflare (hosting, database, Turnstile, rate limiting, cookieless Web Analytics) is the only provider that handles player data. Accounts that can
 reach it use two-factor sign-in.
 
 ## Incidents

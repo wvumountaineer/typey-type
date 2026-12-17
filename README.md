@@ -1,6 +1,6 @@
 # Typey Type
 
-A typing game for children, for `typey-type.com`. The site is not deployed yet.
+A typing game for children, for `typey-type.com`. It is live at `https://typey-type.com`.
 
 ## Run it
 
@@ -84,6 +84,7 @@ After changing `src/worker/schema.ts`, run `npm run db:generate` and commit the 
 - `src/client` the React app; it keeps its own copy of progress so play continues offline
 - `src/worker` the API on `/api/*` (Hono, D1 through Drizzle) and the nightly clean-up
 - `src/shared` rules both sides use: typing engine, the games and their content, awards, names
+- `redirect` the small Worker that sends `www.typey-type.com` to the bare domain
 - `docs` retention policy and security program
 
 ## Deploying
@@ -93,11 +94,11 @@ D1 database and Turnstile widget (their ids and site keys are in the file; both 
 that holds a Cloudflare API token, as `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`:
 
 ```sh
-npm run build
-npx wrangler d1 migrations apply DB --env production --remote   # before the deploy that needs them
-npx wrangler deploy --env production
-npx wrangler deploy -c redirect/wrangler.jsonc                  # www.typey-type.com -> typey-type.com, 301
+npm run deploy
 ```
+
+It builds, applies the migrations to the production database, deploys the production Worker, then deploys the
+redirect Worker that sends `www.typey-type.com` to the bare domain with a 301.
 
 The production Worker is reachable only at the domain; its workers.dev and preview addresses are off. Each environment
 needs two secrets, set once with `wrangler secret bulk --env <name>`: `TURNSTILE_SECRET_KEY` (rotate it in the

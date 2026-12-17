@@ -24,3 +24,4 @@ None.
 
 The bot check on the welcome page loads Cloudflare Turnstile from Cloudflare at run time; it is a service, not bundled code.
 Build and test tools (Vite, Vitest, Playwright, Wrangler, ESLint, TypeScript) are not shipped.
+Cloudflare Web Analytics adds its beacon script from `static.cloudflareinsights.com` at the edge, with no cookies; it is a service, not bundled code.
