@@ -59,7 +59,7 @@ describe('goals', () => {
 });
 
 describe('badges', () => {
-  const nothing: Stats = { rounds: [], days: [], finished: 0, bestAccuracy: 0, played: [], cameBack: false };
+  const nothing: Stats = { rounds: [], days: [], finished: 0, bestAccuracy: 0, played: [], cameBack: false, trialRun: false };
 
   it('gives none for nothing', () => {
     expect(earnedBadges(nothing)).toEqual([]);
@@ -88,5 +88,14 @@ describe('badges', () => {
 
     expect(earnedBadges({ ...nothing, played })).toEqual([]);
     expect(earnedBadges({ ...nothing, played: [...played, 'c1-code-lock-1'] })).toEqual(['four-games']);
+  });
+
+  it('gives the path badges for chapters 3 and 4 and an explorer badge for a Speed Trial', () => {
+    const climb = Array.from({ length: 3 }, (_, i) => ({ roundId: `c4-careful-climb-${i + 1}`, stars: 2, bestScore: 1 }));
+
+    expect(earnedBadges({ ...nothing, rounds: climb })).toEqual(
+      expect.arrayContaining(['top-row-master', 'bottom-row-master', 'capitals-master']),
+    );
+    expect(earnedBadges({ ...nothing, trialRun: true })).toEqual(['speed-trial']);
   });
 });

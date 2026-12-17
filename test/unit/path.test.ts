@@ -2,12 +2,13 @@
 // before is mastered (a star on all 4 games and 2 stars on its last); a locked chapter's last game is
 // a skip test; after the daily goal, review the earlier round with the fewest stars.
 import { describe, expect, it } from 'vitest';
-import { findRound } from '../../src/shared/definitions';
+import { findRound, TRIALS } from '../../src/shared/definitions';
 import {
   isChapterOpen,
   isGameOpen,
   isMastered,
   isRoundOpen,
+  isTrialOpen,
   nextRound,
   reviewRound,
   type RoundProgress,
@@ -83,5 +84,30 @@ describe('the path', () => {
 
     expect(reviewRound(done)?.id).toBe('c1-finger-match-3');
     expect(reviewRound(won(3, 'c1-finger-match-1'))).toBeNull();
+  });
+
+  // Chapter 3 opens on chapter 2 mastered, chapter 4 on chapter 3, and the Speed Trial on chapter 3.
+  const mastered = (chapter: 2 | 3) =>
+    won(2, ...rounds(chapter === 2 ? 'c2-careful-climb' : 'c3-code-lock', 3));
+
+  it('opens chapter 3 only once chapter 2 is mastered, and chapter 4 only once chapter 3 is', () => {
+    expect([isChapterOpen([], 3), isChapterOpen(won(1, ...rounds('c2-careful-climb', 3)), 3)]).toEqual([false, false]);
+    expect(isChapterOpen(mastered(2), 3)).toBe(true);
+    expect(isChapterOpen(mastered(2), 4)).toBe(false);
+    expect(isChapterOpen(mastered(3), 4)).toBe(true);
+    expect(openGames(mastered(2), 3)).toEqual([0]);
+  });
+
+  it('plays chapter 3 with Finger Match first, as chapter 1 does', () => {
+    expect(nextRound([], 1, 0).game).toBe(nextRound(mastered(2), 3, 0).game);
+    expect(nextRound(mastered(2), 3, 0).id).toBe('c3-finger-match-1');
+  });
+
+  it('keeps the Speed Trial shut until chapter 3 is mastered', () => {
+    const trial = TRIALS.find((candidate) => candidate.id === 'speed-trial')!;
+
+    expect(isTrialOpen([], trial)).toBe(false);
+    expect(isTrialOpen(mastered(2), trial)).toBe(false);
+    expect(isTrialOpen(mastered(3), trial)).toBe(true);
   });
 });

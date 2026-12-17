@@ -11,9 +11,21 @@ import {
   ROLES,
   roundsFor,
   type Chapter,
+  RANK_ACCURACY,
+  TRIALS,
   type Round,
+  type Trial,
 } from '../shared/definitions';
-import { gameStars, isChapterOpen, isGameOpen, isMastered, nextRound, reviewRound, roundStars } from '../shared/path';
+import {
+  gameStars,
+  isChapterOpen,
+  isGameOpen,
+  isMastered,
+  isTrialOpen,
+  nextRound,
+  reviewRound,
+  roundStars,
+} from '../shared/path';
 import { Stars } from './Stars';
 import type { Profile } from './store';
 
@@ -88,12 +100,14 @@ export function Home({
   onPlay,
   onRestore,
   onBoard,
+  onTrial,
 }: {
   profile: Profile | null;
   progress: Progress;
   onPlay: (round: Round) => void;
   onRestore: () => void;
   onBoard: () => void;
+  onTrial: (trial: Trial) => void;
 }) {
   const [showCode, setShowCode] = useState(false);
   const [today] = useState(() => localDay(Date.now()));
@@ -104,7 +118,7 @@ export function Home({
   return (
     <main>
       <h1>{profile ? `Hi, ${profile.nickname}` : 'Learn to type'}</h1>
-      <button onClick={onBoard}>World leaderboard</button>
+      <button onClick={onBoard}>World leaderboards</button>
 
       <h2>Goals</h2>
       <ul className="goals">
@@ -126,6 +140,28 @@ export function Home({
       {CHAPTERS.map((chapter) => (
         <ChapterPath key={chapter.number} chapter={chapter} progress={progress} onPlay={onPlay} />
       ))}
+
+      {TRIALS.map((trial) => {
+        const open = isTrialOpen(progress.rounds, trial);
+        return (
+          <section key={trial.id} aria-label="Speed Trial">
+            <h2>Speed Trial</h2>
+            <p className="muted">
+              Type a longer passage as fast as you can. Runs with {Math.round(RANK_ACCURACY * 100)}% of keys right rank on
+              the weekly and all-time leaderboards.
+            </p>
+            {open && profile ? (
+              <button className="primary" onClick={() => onTrial(trial)}>
+                Start the Speed Trial
+              </button>
+            ) : (
+              <p className="locked muted">
+                {open ? 'Needs a player name to rank.' : `Opens when ${CHAPTERS[trial.opensAfter! - 1]!.title} is mastered.`}
+              </p>
+            )}
+          </section>
+        );
+      })}
 
       {profile && (
         <>

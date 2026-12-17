@@ -1,6 +1,7 @@
 // Intent: the approved plan's journey: a new player finishes a round, keeps stars and goal progress
 // after a reload, and opens the next game; a save code restores it in a fresh browser; play continues
-// while the API is down; a break prompt never blocks; and a privacy notice is linked from home.
+// while the API is down; a break prompt never blocks; a privacy notice is linked from home; chapters 3 and 4
+// open in turn; and the Speed Trial opens after chapter 3 and ranks accurate runs on both boards.
 import { expect, test, type Page } from '@playwright/test';
 
 async function createPlayer(page: Page) {
@@ -142,6 +143,88 @@ test('Sky Spotter shows the next key and finger, and a wrong key counts as a mis
   }
   // 20 right keys and 1 wrong one.
   await expect(page.getByText('Accuracy').locator('..')).toContainText('95%');
+});
+
+/** Opens each lock by typing the code on screen. */
+async function playCodeLock(page: Page) {
+  await expect(page.getByText('Press the space bar to start.')).toBeVisible();
+  await page.keyboard.press('Space');
+  const won = page.getByRole('heading', { name: 'Round won' });
+  for (let lock = 1; lock <= 10; lock++) {
+    await page.keyboard.type((await page.getByTestId('target').getAttribute('aria-label'))!);
+    await expect(won.or(page.getByRole('img', { name: `${lock} of 10 locks open` }))).toBeVisible();
+  }
+  await expect(won).toBeVisible();
+}
+
+/** Picks the first hook of each swing and types it, capitals and marks included. */
+async function playRooftopSwing(page: Page) {
+  await expect(page.getByText('Press the space bar to start.')).toBeVisible();
+  await page.keyboard.press('Space');
+  const won = page.getByRole('heading', { name: 'Round won' });
+  for (let swing = 1; swing <= 10; swing++) {
+    await expect(page.getByText(`Swing ${swing} of 10.`)).toBeVisible();
+    await page.keyboard.type((await page.getByTestId('option').first().getAttribute('aria-label'))!);
+  }
+  await expect(won).toBeVisible();
+}
+
+const chapter = (page: Page, number: number) => page.getByRole('region', { name: `Chapter ${number}` });
+
+/** Types the trial passage with uneven pauses, as a person does; a wrong key comes before every `slipEvery`-th letter. */
+async function typeTrial(page: Page, slipEvery = Infinity) {
+  await expect(page.getByText('Press the space bar to start.')).toBeVisible();
+  await page.keyboard.press('Space');
+  const text = (await page.getByTestId('target').getAttribute('aria-label'))!;
+  for (const [index, letter] of [...text].entries()) {
+    if (index % slipEvery === slipEvery - 1) await page.keyboard.press(letter === 'q' ? 'w' : 'q');
+    await page.keyboard.press(letter === ' ' ? 'Space' : letter);
+    await page.waitForTimeout(60 + ((index * 37) % 190));
+  }
+  await expect(page.getByRole('heading', { name: 'Trial finished' })).toBeVisible();
+}
+
+test('chapters 3 and 4 open in turn and the Speed Trial ranks after chapter 3', async ({ page }) => {
+  test.setTimeout(240_000);
+  const { nickname } = await createPlayer(page);
+  const trial = page.getByRole('region', { name: 'Speed Trial' });
+  await expect(chapter(page, 4)).toContainText('Opens when Bottom row is mastered');
+  await expect(trial).toContainText('Opens when Bottom row is mastered');
+  await expect(trial.getByRole('button', { name: 'Start the Speed Trial' })).toBeHidden();
+
+  // The skip test of chapter 3 proves the chapters before it and opens chapter 4 and the trial.
+  await chapter(page, 3).getByRole('button', { name: 'Skip test: Code Lock' }).click();
+  for (let round = 1; round <= 3; round++) {
+    await playCodeLock(page);
+    if (round < 3) await page.getByRole('button', { name: 'Next round' }).click();
+  }
+  await page.getByRole('button', { name: 'All games' }).click();
+  await expect(chapter(page, 3)).toContainText('Mastered');
+  await expect(chapter(page, 4).getByRole('button', { name: 'Play Rooftop Swing' })).toBeVisible();
+
+  await chapter(page, 4).getByRole('button', { name: 'Play Rooftop Swing' }).click();
+  await expect(page.getByText('Chapter 4: Capitals and marks.')).toBeVisible();
+  await playRooftopSwing(page);
+  await expect(page.getByText('Saved.', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'All games' }).click();
+
+  await trial.getByRole('button', { name: 'Start the Speed Trial' }).click();
+  await typeTrial(page);
+  await expect(page.getByText('Saved. Your score counts on the leaderboards.')).toBeVisible();
+  const score = (await page.getByRole('term').filter({ hasText: 'Score' }).locator('xpath=following-sibling::dd').textContent())!;
+
+  // A careless second run finishes but ranks nowhere new.
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await typeTrial(page, 6);
+  await expect(page.getByText('Not ranked: a run needs 90% of keys right.')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Leaderboards' }).click();
+  for (const tab of ['All time', 'This week']) {
+    await page.getByRole('button', { name: tab }).click();
+    const row = page.getByRole('row').filter({ hasText: nickname });
+    await expect(row).toContainText(score);
+    await expect(page.getByRole('row')).toHaveCount(2);
+  }
 });
 
 test('the break prompt after 20 minutes leaves the games playable', async ({ page }) => {

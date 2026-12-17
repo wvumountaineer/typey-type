@@ -6,11 +6,11 @@ import { getCookie, setCookie } from 'hono/cookie';
 import { createMiddleware } from 'hono/factory';
 import { acceptedDay } from '../shared/awards';
 import { boardsFor, isBoardId } from '../shared/boards';
-import { findRound, findTrial } from '../shared/definitions';
+import { findRound, findTrial, RANK_ACCURACY } from '../shared/definitions';
 import { starsFor } from '../shared/games/core';
 import { isSeed, randomSeed, replayRound } from '../shared/games';
 import { isNickname, normalizeSaveCode, randomSaveCode } from '../shared/names';
-import { isRoundOpen } from '../shared/path';
+import { isRoundOpen, isTrialOpen } from '../shared/path';
 import { isKeystrokeLog, replay, type Keystroke } from '../shared/typing';
 import { outlastsServer, suspicions } from './checks';
 import { cleanUp } from './cleanup';
@@ -167,6 +167,7 @@ app.post('/runs', addressLimit, signedIn, playerLimit('start'), async (c) => {
 
   const lesson = typeof body.lessonId === 'string' ? findTrial(body.lessonId) : undefined;
   if (!lesson) return c.json({ error: 'unknown-lesson' }, 400);
+  if (!isTrialOpen(await readRounds(db, playerId), lesson)) return c.json({ error: 'locked' }, 403);
   // A browser that played while the server was away names the passage it showed.
   const passage =
     body.passageId === undefined
@@ -226,7 +227,8 @@ app.post('/runs/:id/finish', addressLimit, signedIn, playerLimit('finish'), asyn
 
     const { stars } = result;
     const flags = ranked ? suspicions(keystrokes, result) : [];
-    const entries = ranked
+    // Only accurate runs rank; a careless one still finishes and is saved.
+    const entries = ranked && result.accuracy >= RANK_ACCURACY
       ? boardsFor(run.lessonId, run.startedAt).map((board) =>
           enter(db, board, runId, result.score, flags.length > 0, now),
         )

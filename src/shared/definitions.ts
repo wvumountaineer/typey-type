@@ -102,6 +102,19 @@ export const CHAPTERS: Chapter[] = [
     keyGroups: ['ei', 'ru', 'ty', 'wo', 'qp'],
     games: ['pick-a-path', 'memory-flash', 'pace-race', 'careful-climb'],
   },
+  {
+    number: 3,
+    title: 'Bottom row',
+    keyGroups: ['vm', 'bn', 'cx', 'z'],
+    games: ['finger-match', 'word-train', 'word-drops', 'code-lock'],
+  },
+  {
+    // Shift is the new skill: a capital is typed with the shift key on the other hand.
+    number: 4,
+    title: 'Capitals and marks',
+    keyGroups: ['ASDFGHJKL', 'QWERTYUIOP', 'ZXCVBNM', '.,', "?'"],
+    games: ['pick-a-path', 'memory-flash', 'pace-race', 'careful-climb'],
+  },
 ];
 
 export interface Round {
@@ -151,11 +164,34 @@ export const roundsFor = (chapter: number, slot: number) =>
 /** A fixed text everyone types: the only kind of run that can rank. */
 export interface Trial {
   id: string;
+  /** The chapter that must be mastered first; a trial without one is always open. */
+  opensAfter?: number;
   passages: { id: string; text: string }[];
 }
 
-/** Empty until the Speed Trial is built, so no run ranks. The leaderboard tests add their own. */
-export const TRIALS: Trial[] = [];
+/** A run ranks from this accuracy. Below it the player still sees their score, but no board does. */
+export const RANK_ACCURACY = 0.9;
+
+/**
+ * Lowercase passages of about 190 characters, spelled with letters and spaces only, which a player has
+ * learned by the end of chapter 3. Each of the eight is as likely as the others.
+ */
+export const TRIALS: Trial[] = [
+  {
+    id: 'speed-trial',
+    opensAfter: 3,
+    passages: [
+      { id: 'speed-trial-1', text: 'the little fox woke before the sun and tiptoed across the wet grass to the creek where a family of ducks was paddling in a quiet circle and he sat down to watch them for a long while' },
+      { id: 'speed-trial-2', text: 'every morning the baker lit the oven and kneaded dough for bread and buns while the street slowly woke up and neighbors came by with baskets to pick up warm loaves and chat about the weather' },
+      { id: 'speed-trial-3', text: 'a small blue boat bobbed on the lake as two friends packed a picnic of apples and cheese and cold lemon drinks and then they rowed to the island to find a shady tree and a flat rock for lunch' },
+      { id: 'speed-trial-4', text: 'our class planted seeds in a window box and watered them each day until green sprouts pushed up through the soil and we measured how much each one had grown and drew a map of the tallest plants' },
+      { id: 'speed-trial-5', text: 'when the storm passed the sky turned a soft orange and the whole village came outside to see a huge rainbow that stretched from the mountain to the sea and everyone agreed they had never seen one so bright' },
+      { id: 'speed-trial-6', text: 'the robot in the museum could name every planet and loved to tell visitors that a day on one of them is longer than a year and the children laughed and asked it to explain how that could possibly work' },
+      { id: 'speed-trial-7', text: 'at the market a woman sold jars of honey and a man sold ripe plums and a boy sold paper kites that he had made himself and by noon the boy had sold every kite and bought a big bag of warm nuts' },
+      { id: 'speed-trial-8', text: 'my grandmother keeps a notebook of every bird that visits her garden and she let me add a new page for a bright yellow finch that sang from the fence and then flew away over the old red barn' },
+    ],
+  },
+];
 
 export function findTrial(id: string): Trial | undefined {
   return TRIALS.find((trial) => trial.id === id);
@@ -184,6 +220,8 @@ export const BADGES = [
   { id: 'first-star', family: 'Path', title: 'First star' },
   { id: 'home-row-master', family: 'Path', title: 'Home row mastered' },
   { id: 'top-row-master', family: 'Path', title: 'Top row mastered' },
+  { id: 'bottom-row-master', family: 'Path', title: 'Bottom row mastered' },
+  { id: 'capitals-master', family: 'Path', title: 'Capitals and marks mastered' },
   { id: 'clean-round', family: 'Skill', title: 'A round with no mistakes' },
   { id: 'gold-master', family: 'Skill', title: '3 stars on a chapter’s last game' },
   { id: 'every-balloon', family: 'Skill', title: 'Caught every balloon' },
@@ -194,12 +232,14 @@ export const BADGES = [
   { id: 'four-games', family: 'Explorer', title: 'Played 4 games' },
   { id: 'eight-games', family: 'Explorer', title: 'Played 8 games' },
   { id: 'came-back', family: 'Explorer', title: 'Came back to a round on another day' },
+  { id: 'speed-trial', family: 'Explorer', title: 'Finished a Speed Trial' },
 ] as const satisfies { id: string; family: (typeof BADGE_FAMILIES)[number]; title: string }[];
 
 export type BadgeId = (typeof BADGES)[number]['id'];
 
 /**
  * The leaderboards a ranked run counts on: one for all time, one per week and one per trial can be
- * combined. Each extra kind costs more database writes per run.
+ * combined. Each extra kind costs more database writes per run. The Speed Trial is the only trial, so
+ * it uses all time and weekly.
  */
-export const BOARD_KINDS: ('all-time' | 'week' | 'lesson')[] = ['all-time'];
+export const BOARD_KINDS: ('all-time' | 'week' | 'lesson')[] = ['all-time', 'week'];

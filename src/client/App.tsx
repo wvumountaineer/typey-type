@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { Me } from '../shared/api';
-import type { Round } from '../shared/definitions';
+import type { Round, Trial } from '../shared/definitions';
 import { SITE } from '../shared/site';
 import { call } from './api';
 import { BreakPrompt } from './BreakPrompt';
@@ -9,6 +9,7 @@ import { Leaderboard } from './Leaderboard';
 import { Play } from './Play';
 import { Privacy } from './Privacy';
 import { Restore } from './Restore';
+import { TrialPlay } from './TrialPlay';
 import { loadProfile, saveProfile, type PendingRun, type Profile } from './store';
 import { keepRun, sync, withLocalResult } from './sync';
 import { Welcome } from './Welcome';
@@ -22,6 +23,7 @@ type Screen =
   | { name: 'restore' }
   | { name: 'home' }
   | { name: 'board' }
+  | { name: 'trial'; trial: Trial }
   | { name: 'play'; round: Round; attempt: number };
 
 export function App() {
@@ -143,10 +145,20 @@ export function App() {
             onPlay={play}
             onRestore={() => setScreen({ name: 'restore' })}
             onBoard={() => setScreen({ name: 'board' })}
+            onTrial={(trial) => setScreen({ name: 'trial', trial })}
           />
         );
       case 'board':
         return <Leaderboard nickname={profile?.nickname} onBack={home} />;
+      case 'trial':
+        return (
+          <TrialPlay
+            trial={screen.trial}
+            onFinished={finished}
+            onBoard={() => setScreen({ name: 'board' })}
+            onLeave={home}
+          />
+        );
       case 'play':
         return (
           <Play

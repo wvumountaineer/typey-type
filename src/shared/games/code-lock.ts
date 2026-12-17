@@ -9,7 +9,10 @@ export interface CodeLock extends Tally {
 export const LOCKS = 10;
 const LENGTH = [3, 4, 5];
 /** Random letters can spell what a children's game must not show. */
-const UNKIND = ['ass', 'fag', 'kkk', 'tit', 'sex', 'fuk', 'fuc', 'poo', 'pee', 'wee', 'die', 'pis', 'hoe', 'gay'];
+const UNKIND = [
+  'ass', 'fag', 'kkk', 'tit', 'sex', 'fuk', 'fuc', 'poo', 'pee', 'wee', 'die', 'pis', 'hoe', 'gay',
+  'cum', 'nig', 'vag', 'xxx', 'dik', 'cox',
+];
 
 function code(random: Random, letters: string[], length: number): string {
   for (;;) {
@@ -21,7 +24,10 @@ function code(random: Random, letters: string[], length: number): string {
 export const codeLock: Game<CodeLock> = {
   start(round, random) {
     const letters = [...round.keys].filter((key) => key !== ' ');
-    const codes = Array.from({ length: LOCKS }, () => code(random, letters, LENGTH[round.level]!));
+    // In later chapters most characters come from the keys the chapter adds.
+    const fresh = letters.filter((key) => round.focus.includes(key));
+    const pool = fresh.length < letters.length ? [...fresh, ...fresh, ...fresh, ...letters] : letters;
+    const codes = Array.from({ length: LOCKS }, () => code(random, pool, LENGTH[round.level]!));
     return { ...FRESH, codes, index: 0, typed: 0 };
   },
   press(state, key, at) {

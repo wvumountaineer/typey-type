@@ -17,7 +17,10 @@ export const beaten = (state: PaceRace) =>
 
 export const paceRace: Game<PaceRace> = {
   start(round, random) {
-    const usable = PHRASES.filter((phrase) => [...phrase].every((key) => round.keys.includes(key)));
+    const spellable = PHRASES.filter((phrase) => [...phrase].every((key) => round.keys.includes(key)));
+    // Prefer sentences that use what the chapter adds; chapter 2's phrases all do, so its races are as before.
+    const fresh = spellable.filter((phrase) => [...phrase].some((key) => round.focus.includes(key)));
+    const usable = fresh.length >= PHRASES_IN_ROUND.at(-1)! ? fresh : spellable;
     const text = shuffle(random, usable).slice(0, PHRASES_IN_ROUND[round.level]).join(' ');
     return { ...FRESH, text, index: 0 };
   },

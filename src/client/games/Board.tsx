@@ -25,7 +25,7 @@ export function NewKeys({ keys }: { keys: string }) {
 }
 
 /** Text with what is typed marked and the next character lit. */
-function Typed({ text, at, label = true }: { text: string; at: number; label?: boolean }) {
+export function Typed({ text, at, label = true }: { text: string; at: number; label?: boolean }) {
   return (
     <span className="typed" aria-label={label ? text : undefined} data-testid="target">
       {[...text].map((character, index) => (

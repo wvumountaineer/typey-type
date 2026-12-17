@@ -1,5 +1,5 @@
-// The passages the leaderboard's recorded logs were typed against. The game ships no ranked text until
-// the Speed Trial, so tests of the ranked path lend it these.
+// The passages the leaderboard's recorded logs were typed against. They stand beside the real Speed Trial text, which
+// has other passages and opens only after chapter 3, so tests of the ranked path lend these in its place.
 import { TRIALS, type Trial } from '../../src/shared/definitions';
 
 export const PASSAGES: Trial[] = [

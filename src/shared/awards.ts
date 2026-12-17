@@ -73,6 +73,8 @@ export interface Stats {
   /** Ids of every round with a finished run. */
   played: string[];
   cameBack: boolean;
+  /** Whether a Speed Trial run has been finished. */
+  trialRun: boolean;
 }
 
 /** Whether any day, or week, the player has played met its goal. */
@@ -89,6 +91,8 @@ export function earnedBadges(stats: Stats): BadgeId[] {
     'first-star': stats.rounds.some((round) => round.stars > 0),
     'home-row-master': isMastered(stats.rounds, 1),
     'top-row-master': isMastered(stats.rounds, 2),
+    'bottom-row-master': isMastered(stats.rounds, 3),
+    'capitals-master': isMastered(stats.rounds, 4),
     'clean-round': stats.bestAccuracy >= 1,
     'gold-master': CHAPTERS.some((chapter) => gameStars(stats.rounds, chapter.number, MASTER) === 3),
     'every-balloon': threeStars('word-drops'),
@@ -99,6 +103,7 @@ export function earnedBadges(stats: Stats): BadgeId[] {
     'four-games': games >= 4,
     'eight-games': games >= 8,
     'came-back': stats.cameBack,
+    'speed-trial': stats.trialRun,
   };
   return (Object.keys(earned) as BadgeId[]).filter((id) => earned[id]);
 }

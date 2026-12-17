@@ -17,11 +17,18 @@ connection. To run the nightly clean-up by hand: `curl http://localhost:8787/cdn
 
 ## The game
 
-Two chapters, the home row and the top row, have four mini-games each. A star (80% accuracy) opens the next game; a
-chapter opens once the one before has a star on every game and 2 stars on its last, or by passing its last game as a
-skip test. Chapters, rounds, goals and badges are listed in `src/shared/definitions.ts`, the order of play in
-`src/shared/path.ts`, and each game's rules in `src/shared/games/`. The browser and the server run the same rules: a
-round is its content, a seed and the keys pressed, and the server replays them before awarding anything.
+Four chapters, the home row, the top row, the bottom row, then capitals and marks, have four mini-games each. Eight
+games are shared: odd chapters play Finger Match, Block Mine, Backyard Balloons and Code Lock, even chapters Rooftop
+Swing, Sprite Spotter, Jump Run and Careful Climb, each with the keys and content of its chapter. A star (80%
+accuracy) opens the next game; a chapter opens once the one before has a star on every game and 2 stars on its last,
+or by passing its last game as a skip test. Chapters, rounds, goals, badges and the Speed Trial are listed in
+`src/shared/definitions.ts`, the order of play in `src/shared/path.ts`, and each game's rules in `src/shared/games/`.
+The browser and the server run the same rules: a round is its content, a seed and the keys pressed, and the server
+replays them before awarding anything. Words and sentences are in `src/shared/games/words.ts`; a word added there
+must need a key of the chapter it is for, or it changes what earlier chapters deal.
+
+The Speed Trial opens once chapter 3 is mastered. It is the only ranked mode, and it needs a saved player: everyone
+types one of the lowercase passages in `TRIALS`, which the server picks. It counts for no goal or round.
 
 Every game shows a five-row US QWERTY keyboard under the play area, with gloved hands that rest on the home row.
 Before each key the right finger glides there and glows in its colour, a line below names it in words, and a wrong
@@ -42,9 +49,10 @@ stay in the page as text for screen readers, and the finger prompt line is uncha
 
 ## Leaderboard
 
-Game rounds never rank. Ranked runs are for a speed trial that is not built yet: `TRIALS` in
-`src/shared/definitions.ts` is empty, so the board stays empty. A trial run started while the server is reachable and
-passing the bot check is ranked: the server picks the text, signs the run and scores the keys it gets back. Runs that
+Game rounds never rank. Ranked runs are Speed Trial runs: one started while the server is reachable and passing the
+bot check is ranked, which means the server picks the text, signs the run and scores the keys it gets back. A run
+needs 90% of its keys right (`RANK_ACCURACY`) to appear on the weekly and all-time boards, and its score is words a
+minute × accuracy × 10. Runs that
 look scripted (`src/worker/checks.ts`) stay off the board until someone reviews them:
 
 ```sh

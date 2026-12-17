@@ -17,12 +17,16 @@ export async function readRounds(db: Db, playerId: string): Promise<RoundProgres
 
 const finishedBy = (playerId: string) => and(eq(runs.playerId, playerId), eq(runs.status, 'finished'));
 
+/** Round ids start with 'c' and a chapter number; a Speed Trial run is not a round and counts for no goal. */
+const roundRun = sql`${runs.lessonId} glob 'c[0-9]*'`;
+const finishedRounds = (playerId: string) => and(finishedBy(playerId), roundRun);
+
 /** Every day the player has won a round on, with how many. */
 async function wonDays(db: Db, playerId: string): Promise<DayCount[]> {
   const rows = await db
     .select({ day: runs.day, rounds: sql<number>`count(*)` })
     .from(runs)
-    .where(and(finishedBy(playerId), sql`${runs.stars} > 0 and ${runs.day} is not null`))
+    .where(and(finishedRounds(playerId), sql`${runs.stars} > 0 and ${runs.day} is not null`))
     .groupBy(runs.day)
     .orderBy(runs.day);
   return rows.map((row) => ({ day: row.day!, rounds: row.rounds }));
@@ -50,11 +54,15 @@ export async function award(db: Db, playerId: string, runId: string, now: number
   const [totals] = await db
     .select({ finished: sql<number>`count(*)`, bestAccuracy: sql<number>`max(${runs.accuracy})` })
     .from(runs)
-    .where(finishedBy(playerId));
+    .where(finishedRounds(playerId));
+  const trials = await db
+    .select({ finished: sql<number>`count(*)` })
+    .from(runs)
+    .where(and(finishedBy(playerId), sql`not ${roundRun}`));
   const perRound = await db
     .select({ id: runs.lessonId, days: sql<number>`count(distinct ${runs.day})` })
     .from(runs)
-    .where(finishedBy(playerId))
+    .where(finishedRounds(playerId))
     .groupBy(runs.lessonId);
   const days = await wonDays(db, playerId);
 
@@ -78,6 +86,7 @@ export async function award(db: Db, playerId: string, runId: string, now: number
     days,
     played: perRound.map((row) => row.id),
     cameBack: perRound.some((row) => findRound(row.id) && row.days > 1),
+    trialRun: trials[0]!.finished > 0,
   });
   for (const achievementId of badges) {
     await db.insert(achievements).values({ playerId, achievementId, runId, earnedAt: now }).onConflictDoNothing();

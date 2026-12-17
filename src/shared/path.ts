@@ -1,4 +1,4 @@
-import { CHAPTERS, MASTER, ROUNDS, roundsFor, type Round } from './definitions';
+import { CHAPTERS, MASTER, ROUNDS, roundsFor, type Round, type Trial } from './definitions';
 
 export interface RoundProgress {
   roundId: string;
@@ -51,3 +51,7 @@ export function reviewRound(done: RoundProgress[]): Round | null {
   }
   return null;
 }
+
+/** The Speed Trial and any like it open once the chapter before it is mastered. */
+export const isTrialOpen = (done: RoundProgress[], trial: Trial) =>
+  trial.opensAfter === undefined || isMastered(done, trial.opensAfter);
