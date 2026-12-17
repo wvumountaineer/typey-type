@@ -169,23 +169,27 @@ async function playRooftopSwing(page: Page) {
   await expect(won).toBeVisible();
 }
 
+const scoreShown = (page: Page) =>
+  page.getByRole('term').filter({ hasText: 'Score' }).locator('xpath=following-sibling::dd').textContent();
+
 const chapter = (page: Page, number: number) => page.getByRole('region', { name: `Chapter ${number}` });
 
 /** Types the trial passage with uneven pauses, as a person does; a wrong key comes before every `slipEvery`-th letter. */
 async function typeTrial(page: Page, slipEvery = Infinity) {
-  await expect(page.getByText('Press the space bar to start.')).toBeVisible();
+  // The bot check reaches Cloudflare's servers before the passage is issued.
+  await expect(page.getByText('Press the space bar to start.')).toBeVisible({ timeout: 45_000 });
   await page.keyboard.press('Space');
   const text = (await page.getByTestId('target').getAttribute('aria-label'))!;
   for (const [index, letter] of [...text].entries()) {
     if (index % slipEvery === slipEvery - 1) await page.keyboard.press(letter === 'q' ? 'w' : 'q');
     await page.keyboard.press(letter === ' ' ? 'Space' : letter);
-    await page.waitForTimeout(60 + ((index * 37) % 190));
+    await page.waitForTimeout(40 + ((index * 37) % 120));
   }
   await expect(page.getByRole('heading', { name: 'Trial finished' })).toBeVisible();
 }
 
 test('chapters 3 and 4 open in turn and the Speed Trial ranks after chapter 3', async ({ page }) => {
-  test.setTimeout(240_000);
+  test.setTimeout(360_000);
   const { nickname } = await createPlayer(page);
   const trial = page.getByRole('region', { name: 'Speed Trial' });
   await expect(chapter(page, 4)).toContainText('Opens when Bottom row is mastered');
@@ -211,19 +215,25 @@ test('chapters 3 and 4 open in turn and the Speed Trial ranks after chapter 3', 
   await trial.getByRole('button', { name: 'Start the Speed Trial' }).click();
   await typeTrial(page);
   await expect(page.getByText('Saved. Your score counts on the leaderboards.')).toBeVisible();
-  const score = (await page.getByRole('term').filter({ hasText: 'Score' }).locator('xpath=following-sibling::dd').textContent())!;
+  const score = (await scoreShown(page))!;
 
   // A careless second run finishes but ranks nowhere new.
   await page.getByRole('button', { name: 'Try again' }).click();
   await typeTrial(page, 6);
   await expect(page.getByText('Not ranked: a run needs 90% of keys right.')).toBeVisible();
+  const careless = (await scoreShown(page))!;
 
-  await page.getByRole('button', { name: 'Leaderboards' }).click();
   for (const tab of ['All time', 'This week']) {
-    await page.getByRole('button', { name: tab }).click();
-    const row = page.getByRole('row').filter({ hasText: nickname });
-    await expect(row).toContainText(score);
-    await expect(page.getByRole('row')).toHaveCount(2);
+    // The server keeps each board for a minute, so a board another run read just now may be a little behind.
+    await expect(async () => {
+      await page.goto('/');
+      await page.getByRole('button', { name: 'World leaderboards' }).click();
+      await page.getByRole('button', { name: tab }).click();
+      // Other players may share the board; this player's rows hold the accurate score and never the careless one.
+      const mine = page.getByRole('row').filter({ has: page.getByRole('cell', { name: nickname, exact: true }) });
+      await expect(mine.getByRole('cell', { name: score, exact: true }).first()).toBeVisible({ timeout: 3000 });
+      if (careless !== score) await expect(mine.getByRole('cell', { name: careless, exact: true })).toHaveCount(0);
+    }).toPass({ intervals: [5000], timeout: 90_000 });
   }
 });
 
