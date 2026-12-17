@@ -122,6 +122,7 @@ kbd { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 1.2rem; 
 .locks { display: flex; flex-wrap: wrap; gap: 0.4rem; font-size: 1.4rem; }
 .hooks { list-style: none; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 1rem; }
 .hooks li { font-size: 1.6rem; background: var(--panel); border: 2px solid var(--line); border-radius: 0.75rem; padding: 1rem 1.5rem; }
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .race { list-style: none; padding: 0; display: grid; gap: 0.35rem; }
 .race li { display: grid; grid-template-columns: 7rem 1fr; gap: 0.75rem; align-items: center; }
 .hearts { color: light-dark(#c02b4f, #ff8aa5); font-size: 1.4rem; }

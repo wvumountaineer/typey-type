@@ -151,15 +151,18 @@ function SpriteBoard({ state, at }: { state: MemoryFlash; at: number }) {
   );
 }
 
+/** The pacers as the Toy Dash scene draws them, slowest first. */
+const PACER_NAMES = ['Clatter', 'Sockling', 'Sunrise'];
+
 function RaceBoard({ state, at }: { state: PaceRace; at: number }) {
   const length = state.text.length;
   const racers = [
     { name: 'You', gone: state.index },
-    ...PACERS.map((wpm) => ({ name: `Pacer at ${wpm}`, gone: Math.min(paceAt(wpm, at), length) })),
+    ...PACERS.map((wpm, index) => ({ name: `${PACER_NAMES[index]}, pacer at ${wpm}`, gone: Math.min(paceAt(wpm, at), length) })),
   ];
   return (
     <>
-      <ul className="race">
+      <ul className="race sr-only">
         {racers.map((racer) => (
           <li key={racer.name}>
             <span>{racer.name}</span>
