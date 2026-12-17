@@ -30,6 +30,12 @@ key flashes red for a third of a second. A game's definition names its keyboard 
 chart and hand shapes in `src/client/keyboard/layout.ts`, and the art settings (finger colours, key colour,
 dimming, letter case, hand opacity) in `SETTINGS`. Fonts and other outside code are listed in `THIRD_PARTY.md`.
 
+Above the typing area a game can show a scene: one 750 x 300 SVG with a single label that names where the round
+stands (`Stage` in `src/client/art/Stage.tsx`). A world's scene is registered in `SCENES` there; a world without one
+keeps the plain board. The 14 characters (`src/client/art/characters.ts`, drawn with the helpers in `ink.ts`), and the
+`Word`, `Glow`, `Cloud` and `Heart` pieces (`parts.tsx`) are hand-written SVG with no outside pictures. Their motion
+is one small bob that stops under reduced motion, and their colours do not change with the page theme.
+
 ## Leaderboard
 
 Game rounds never rank. Ranked runs are for a speed trial that is not built yet: `TRIALS` in

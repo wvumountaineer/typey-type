@@ -19,6 +19,7 @@ import { gameStars, isGameOpen, isRoundOpen, nextRound } from '../shared/path';
 import { MAX_KEYSTROKES, type Keystroke } from '../shared/typing';
 import { call } from './api';
 import { notePlay } from './breaks';
+import { SCENES, Stage } from './art/Stage';
 import { Board, NewKeys } from './games/Board';
 import { FLASH_MS, Keyboard } from './keyboard/Keyboard';
 import { keyOf } from './keyboard/layout';
@@ -58,6 +59,7 @@ export function Play({
   const [wrongKey, setWrongKey] = useState<string | null>(null);
   const request = useRef<Promise<Issued> | null>(null);
   const game = GAMES[round.game];
+  const scene = SCENES[game.world];
 
   useEffect(() => {
     let current = true;
@@ -166,6 +168,7 @@ export function Play({
         Chapter {round.chapter}: {chapter.title}. {ROLES[round.slot]}, round {round.level + 1} of {rounds.length}.
       </p>
       <h1>{game.title}</h1>
+      {scene && !result && <Stage scene={scene} round={round} state={state} at={now} />}
       {!state && (
         <section className="ready">
           <p>{game.story}</p>

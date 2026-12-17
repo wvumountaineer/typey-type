@@ -167,7 +167,7 @@ export function fingerLine(character: string | null): string {
     : `Press ${withFinger}.`;
 }
 
-/** "your left pointer finger", for the new-keys list and the Finger Match prompt. */
+/** "your left pointer finger", for the new-keys list and the Sky Spotter prompt. */
 export function fingerFor(character: string): string {
   const press = pressFor(character);
   return press ? `your ${spoken(press.finger)}` : 'a finger';

@@ -11,16 +11,16 @@ describe('replaying a recorded round', () => {
   // Accuracy is right keys over all keys, and a score is right keys × accuracy × 10 (a race scores
   // words a minute instead).
   it.each([
-    ['Finger Match, 20 letters and 2 wrong keys', 'finger-match', 2, 0.909, 182],
-    ['Block Mine, a slip that costs a block and so one more word', 'word-train', 3, 0.973, 350],
+    ['Sky Spotter, 20 letters and 2 wrong keys', 'finger-match', 2, 0.909, 182],
+    ['Tunnel Train, a slip that costs a block and so one more word', 'word-train', 3, 0.973, 350],
     ['Backyard Balloons, 2 balloons left to land and a wrong key: 10 of 12 caught', 'word-drops', 2, 0.966, 270],
-    ['Code Lock, a slip that starts the code again, so the next letter is wrong too', 'code-lock', 2, 0.939, 291],
+    ['City Detective, a slip that starts the code again, so the next letter is wrong too', 'code-lock', 2, 0.939, 291],
     ['Rooftop Swing, a wrong key', 'pick-a-path', 3, 0.974, 370],
-    ['Sprite Spotter, 12 wrong keys: under 80%', 'memory-flash-failed', 0, 0.755, 279],
-    ['Sprite Spotter, no mistakes', 'memory-flash', 3, 1, 380],
-    ['Jump Run at about a key a second: ahead of the pacer at 10 only', 'pace-race-slow', 1, 1, 129],
-    ['Jump Run, ahead of all three pacers', 'pace-race', 3, 1, 870],
-    ['Careful Climb, 3 slips that restart a line and a fourth', 'careful-climb', 2, 0.934, 532],
+    ['Noodle Reef, 12 wrong keys: under 80%', 'memory-flash-failed', 0, 0.755, 279],
+    ['Noodle Reef, no mistakes', 'memory-flash', 3, 1, 380],
+    ['Toy Dash at about a key a second: ahead of the pacer at 10 only', 'pace-race-slow', 1, 1, 129],
+    ['Toy Dash, ahead of all three pacers', 'pace-race', 3, 1, 870],
+    ['Jump Run, 3 slips that restart a line and a fourth', 'careful-climb', 2, 0.934, 532],
   ] as const)('scores %s', (_, name, stars, accuracy, score) => {
     expect(replay(RECORDED[name])).toMatchObject({ stars, accuracy, score });
   });

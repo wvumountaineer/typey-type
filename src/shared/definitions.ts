@@ -32,47 +32,47 @@ export type WorldId =
 /**
  * Ids name the mechanic, which later chapters reuse with new keys. Titles and stories are original
  * working names, still to be checked against trademarks before the site is published. A game's world is the
- * keyboard dress its art plan chose for it; it need not match the game's title yet, because scene art comes later.
+ * keyboard dress its art plan chose for it; its scene art draws the world the title names.
  */
 export const GAMES: Record<GameId, { title: string; story: string; world: WorldId }> = {
   'finger-match': {
-    title: 'Finger Match',
-    story: 'Press each letter with the finger it names.',
+    title: 'Sky Spotter',
+    story: "Weather sprites hide in the long grass. Press each letter with the finger it names to spot one.",
     world: 'sprites',
   },
   'word-train': {
-    title: 'Block Mine',
-    story: 'Help the mole miner build a house. Each word digs a block, and a slip knocks one off.',
+    title: 'Tunnel Train',
+    story: "Help Nubbin the mole fill the tunnel train. Each word digs a clay block, and a slip knocks one off.",
     world: 'mine',
   },
   'word-drops': {
     title: 'Backyard Balloons',
-    story: "Balloons drift down over the badger family's garden. Type a balloon's word before it lands.",
+    story: "Balloons drift down over Sorrel and Teasel's garden. Type a balloon's word before it lands.",
     world: 'balloons',
   },
   'code-lock': {
-    title: 'Code Lock',
-    story: 'Open 10 locks by typing each code. A slip starts that code again.',
+    title: 'City Detective',
+    story: "Help Ottley the owl open 10 locks by typing each code. A slip starts that code again.",
     world: 'detective',
   },
   'pick-a-path': {
     title: 'Rooftop Swing',
-    story: 'The gibbon courier needs a sky-hook. Type one of the words to swing that way.',
+    story: "Hooksley the gibbon needs a sky-hook. Type one of the words to swing that way.",
     world: 'swing',
   },
   'memory-flash': {
-    title: 'Sprite Spotter',
-    story: 'A weather sprite shows its word, then hides. Type it from memory. A slip brings it back briefly.',
+    title: 'Noodle Reef',
+    story: "A fish calls out its order, then swims off. Type it from memory so Ladle can cook it. A slip brings it back briefly.",
     world: 'shack',
   },
   'pace-race': {
-    title: 'Jump Run',
-    story: 'The kangaroo courier races three pacers across the islands. Type to hop ahead of them.',
+    title: 'Toy Dash',
+    story: "Race Clatter, Sockling and the morning light back to the shelf. Type to run ahead of them.",
     world: 'toys',
   },
   'careful-climb': {
-    title: 'Careful Climb',
-    story: 'Climb line by line. Each line gives you 3 hearts, and a slip costs one.',
+    title: 'Jump Run',
+    story: "Hopley the kangaroo hops up the islands line by line. Each line gives you 3 hearts, and a slip costs one.",
     world: 'jump',
   },
 };

@@ -102,6 +102,12 @@ kbd { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 1.2rem; 
 .typed .next { background: var(--accent); color: var(--on-accent); border-radius: 0.15rem; }
 .centered { text-align: center; }
 .play .keyboard + button { margin-top: 1rem; }
+.stage { margin: 0.75rem 0; }
+.stage svg { display: block; border-radius: 0.75rem; }
+/* Scene art keeps its own world colours in both page themes; only the motion follows the player's setting. */
+.art-bob { animation: art-bob 2.4s ease-in-out infinite; }
+@keyframes art-bob { 50% { transform: translateY(-3px); } }
+@media (prefers-reduced-motion: reduce) { .art-bob { animation: none; } }
 .keyboard { margin: 1rem 0 0; }
 .keyboard svg { display: block; border-radius: 0.75rem; }
 .finger-line { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.5rem; font-size: 1.1rem; font-weight: 600; min-height: 1.6rem; }

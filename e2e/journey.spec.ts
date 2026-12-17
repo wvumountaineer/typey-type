@@ -14,7 +14,7 @@ async function createPlayer(page: Page) {
   return { nickname, code };
 }
 
-/** Plays the Finger Match round on screen without a mistake, typing each letter as it is shown. */
+/** Plays the Sky Spotter round on screen without a mistake, typing each letter as it is shown. */
 async function playFingerMatch(page: Page) {
   await expect(page.getByText('Press the space bar to start.')).toBeVisible();
   await page.keyboard.press('Space');
@@ -35,18 +35,18 @@ const WEEKLY = 'Practice on 3 days this week';
 
 async function expectFingerMatchWon(page: Page, nickname: string) {
   await expect(page.getByRole('heading', { name: `Hi, ${nickname}` })).toBeVisible();
-  const game = card(page, 'Play Finger Match');
+  const game = card(page, 'Play Sky Spotter');
   await expect(game.getByRole('img', { name: '3 of 3 stars' })).toBeVisible();
   await expect(game).toContainText('5 of 5 rounds');
   await expect(goal(page, DAILY)).toContainText('Done');
   await expect(goal(page, WEEKLY)).toContainText('1 of 3');
   await expect(badge(page, 'First star')).toContainText('Earned');
-  await expect(page.getByRole('button', { name: 'Play Block Mine' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Play Tunnel Train' })).toBeVisible();
 }
 
 async function expectOneRound(page: Page, nickname: string) {
   await expect(page.getByRole('heading', { name: `Hi, ${nickname}` })).toBeVisible();
-  await expect(card(page, 'Play Finger Match')).toContainText('1 of 5 rounds');
+  await expect(card(page, 'Play Sky Spotter')).toContainText('1 of 5 rounds');
   await expect(goal(page, DAILY)).toContainText('1 of 3');
 }
 
@@ -59,22 +59,22 @@ async function restore(page: Page, code: string) {
 
 test('a new player wins a game, keeps it, opens the next and gets it back elsewhere', async ({ page, browser }) => {
   const { nickname, code } = await createPlayer(page);
-  await expect(page.getByRole('button', { name: 'Play Block Mine' })).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Play Tunnel Train' })).toBeHidden();
 
-  await page.getByRole('button', { name: 'Play Finger Match' }).click();
+  await page.getByRole('button', { name: 'Play Sky Spotter' }).click();
   for (let round = 1; round <= 5; round++) {
     await playFingerMatch(page);
     await expect(page.getByText('Saved.', { exact: true })).toBeVisible();
     if (round < 5) await page.getByRole('button', { name: 'Next round' }).click();
   }
-  await expect(page.getByRole('button', { name: 'Next game: Block Mine' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Next game: Tunnel Train' })).toBeVisible();
   await page.getByRole('button', { name: 'All games' }).click();
   await expectFingerMatchWon(page, nickname);
   await page.reload();
   await expectFingerMatchWon(page, nickname);
 
-  await page.getByRole('button', { name: 'Play Block Mine' }).click();
-  await expect(page.getByRole('heading', { name: 'Block Mine' })).toBeVisible();
+  await page.getByRole('button', { name: 'Play Tunnel Train' }).click();
+  await expect(page.getByRole('heading', { name: 'Tunnel Train' })).toBeVisible();
   await expect(page.getByText('Press the space bar to start.')).toBeVisible();
 
   const fresh = await (await browser.newContext()).newPage();
@@ -86,7 +86,7 @@ test('a round played while the server is unreachable is saved once it is back', 
   const { nickname, code } = await createPlayer(page);
 
   await page.route('**/api/**', (route) => route.abort());
-  await page.getByRole('button', { name: 'Play Finger Match' }).click();
+  await page.getByRole('button', { name: 'Play Sky Spotter' }).click();
   await playFingerMatch(page);
   await expect(page.getByText('Kept on this computer.')).toBeVisible();
   await page.reload();
@@ -103,12 +103,12 @@ test('a round played while the server is unreachable is saved once it is back', 
   await expect(badge(fresh, 'First star')).toContainText('Earned');
 });
 
-// Chart for the keys Finger Match's first round asks for, typed here and not read from the app.
+// Chart for the keys Sky Spotter's first round asks for, typed here and not read from the app.
 const FINGER = { f: 'left pointer finger', j: 'right pointer finger' } as const;
 
-test('Finger Match shows the next key and finger, and a wrong key counts as a mistake', async ({ page }) => {
+test('Sky Spotter shows the next key and finger, and a wrong key counts as a mistake', async ({ page }) => {
   await createPlayer(page);
-  await page.getByRole('button', { name: 'Play Finger Match' }).click();
+  await page.getByRole('button', { name: 'Play Sky Spotter' }).click();
   const line = page.getByTestId('finger-line');
   await expect(line).toHaveText('Press the space bar with your right thumb.');
   await expect(page.locator('g[data-key=" "][data-target]')).toHaveCount(1);
@@ -153,7 +153,7 @@ test('the break prompt after 20 minutes leaves the games playable', async ({ pag
   const prompt = page.getByRole('status').filter({ hasText: 'playing for 20 minutes' });
   await expect(prompt).toBeVisible();
 
-  await page.getByRole('button', { name: 'Play Finger Match' }).click();
+  await page.getByRole('button', { name: 'Play Sky Spotter' }).click();
   await playFingerMatch(page);
   await prompt.getByRole('button', { name: 'Okay' }).click();
 
