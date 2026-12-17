@@ -180,7 +180,7 @@ export function Play({
       )}
       {state && !result && (
         <>
-          <Board round={round} state={state} at={now} />
+          <Board round={round} state={state} at={now} staged={!!scene} />
           <Keyboard
             world={game.world}
             taught={round.keys}

@@ -37,6 +37,8 @@ keeps the plain board. The 14 characters (`src/client/art/characters.ts`, drawn 
 is one small bob that stops under reduced motion, and their colours do not change with the page theme.
 Scenes live in `src/client/art/scenes/`. Tunnel Train's (`mine.tsx`) replaces the row of 12 blocks: four carts of three
 slots fill as blocks are dug, and the word to type stays text below it.
+Sky Spotter's meadow replaces the big letter key and the progress bar; those two
+stay in the page as text for screen readers, and the finger prompt line is unchanged.
 
 ## Leaderboard
 

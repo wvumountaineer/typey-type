@@ -5,7 +5,7 @@ export interface FingerMatch extends Tally {
   index: number;
 }
 
-const PROMPTS = 20;
+export const PROMPTS = 20;
 /** Of a round's prompts, how many practise the keys it introduces. */
 const NEW_PROMPTS = 14;
 

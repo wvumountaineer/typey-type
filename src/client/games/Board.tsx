@@ -37,15 +37,16 @@ function Typed({ text, at, label = true }: { text: string; at: number; label?: b
   );
 }
 
-function FingerBoard({ state }: { state: FingerMatch }) {
+/** With a scene, its card and journal show the letter and the count; this text stays for screen readers and tests. */
+function FingerBoard({ state, staged }: { state: FingerMatch; staged: boolean }) {
   const key = state.keys[state.index]!;
   return (
     <>
-      <p className="big-key" data-testid="target" aria-label={key}>
+      <p className={staged ? 'big-key sr-only' : 'big-key'} data-testid="target" aria-label={key}>
         {keyName(key)}
       </p>
       <p className="prompt">Use {fingerFor(key)}.</p>
-      <progress value={state.index} max={state.keys.length} aria-label="Letters done" />
+      <progress className={staged ? 'sr-only' : undefined} value={state.index} max={state.keys.length} aria-label="Letters done" />
     </>
   );
 }
@@ -193,10 +194,10 @@ function ClimbBoard({ state }: { state: CarefulClimb }) {
   );
 }
 
-export function Board({ round, state, at }: { round: Round; state: Tally; at: number }) {
+export function Board({ round, state, at, staged = false }: { round: Round; state: Tally; at: number; staged?: boolean }) {
   switch (round.game) {
     case 'finger-match':
-      return <FingerBoard state={state as FingerMatch} />;
+      return <FingerBoard state={state as FingerMatch} staged={staged} />;
     case 'word-train':
       return <BlockBoard state={state as WordTrain} />;
     case 'word-drops':

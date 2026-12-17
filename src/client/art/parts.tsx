@@ -16,6 +16,7 @@ export function Word({
   size,
   ink = '#1c2033',
   label,
+  drop = 0,
 }: {
   cx: number;
   cy: number;
@@ -26,6 +27,8 @@ export function Word({
   ink?: string;
   /** A card behind the word. */
   label?: { pad?: number; rx?: number; bg?: string; edge?: string; w?: number };
+  /** Extra height of the lit block below the baseline, for big letters whose tails (g, j, p, q, y) would leave it. */
+  drop?: number;
 }) {
   const cell = size * 0.602;
   const left = cx - (text.length * cell) / 2;
@@ -51,7 +54,7 @@ export function Word({
         return (
           <g key={index}>
             {next && (
-              <rect data-mark="next" x={f(left + index * cell - 1)} y={f(cy - size * 0.8)} width={f(cell + 2)} height={f(size * 1.06)} rx={3} fill={ACCENT} />
+              <rect data-mark="next" x={f(left + index * cell - 1)} y={f(cy - size * 0.8)} width={f(cell + 2)} height={f(size * 1.06 + drop)} rx={3} fill={ACCENT} />
             )}
             {letter !== ' ' && (
               <text

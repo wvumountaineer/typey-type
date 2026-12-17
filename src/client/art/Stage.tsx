@@ -4,6 +4,7 @@ import type { Tally } from '../../shared/games';
 import { balloonsScene } from './scenes/balloons';
 import { detective } from './scenes/detective';
 import { mineScene } from './scenes/mine';
+import { sprites } from './scenes/sprites';
 import { swingScene } from './scenes/swing';
 import { shack } from './scenes/shack';
 import { toys } from './scenes/toys';
@@ -31,6 +32,7 @@ export const SCENES: Partial<Record<WorldId, Scene>> = {
   jump: jumpScene,
   mine: mineScene,
   shack,
+  sprites,
   swing: swingScene,
   toys,
 };
