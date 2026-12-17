@@ -4,14 +4,14 @@ import { createScheduledController } from 'cloudflare:test';
 import { env } from 'cloudflare:workers';
 import { describe, expect, it } from 'vitest';
 import worker from '../../src/worker';
-import { api, CLEAN_LOG, newPlayer, startRun, useDatabaseAndTurnstile } from './helpers';
+import { RECORDED } from '../fixtures/game-logs';
+import { newPlayer, playRound, useDatabaseAndTurnstile } from './helpers';
 
 useDatabaseAndTurnstile();
 
 const playAndGetId = async (nickname: string) => {
   const { cookie } = await newPlayer(nickname);
-  const runId = await startRun(cookie);
-  await api(`/runs/${runId}/finish`, { cookie, body: { keystrokes: CLEAN_LOG } });
+  await playRound(cookie, RECORDED['finger-match']);
   return cookie.slice('pid='.length);
 };
 

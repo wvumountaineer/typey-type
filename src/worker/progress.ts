@@ -1,56 +1,65 @@
-import { and, eq, gte, sql } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import type { DrizzleD1Database } from 'drizzle-orm/d1';
 import type { Progress } from '../shared/api';
-import { earnedAchievements, goalStates, periodStart } from '../shared/awards';
+import { earnedBadges, goalStates, periodKey, periodStart, type DayCount } from '../shared/awards';
+import { findRound } from '../shared/definitions';
+import type { RoundProgress } from '../shared/path';
 import { achievements, goalProgress, lessonProgress, runs } from './schema';
 
 type Db = DrizzleD1Database;
 
-async function recentRuns(db: Db, playerId: string, now: number) {
+export async function readRounds(db: Db, playerId: string): Promise<RoundProgress[]> {
+  const rows = await db.select().from(lessonProgress).where(eq(lessonProgress.playerId, playerId));
+  return rows
+    .filter((row) => findRound(row.lessonId))
+    .map((row) => ({ roundId: row.lessonId, bestScore: row.bestScore, stars: row.stars }));
+}
+
+const finishedBy = (playerId: string) => and(eq(runs.playerId, playerId), eq(runs.status, 'finished'));
+
+/** Every day the player has won a round on, with how many. */
+async function wonDays(db: Db, playerId: string): Promise<DayCount[]> {
   const rows = await db
-    .select({ finishedAt: runs.finishedAt, accuracy: runs.accuracy })
+    .select({ day: runs.day, rounds: sql<number>`count(*)` })
     .from(runs)
-    .where(and(eq(runs.playerId, playerId), eq(runs.status, 'finished'), gte(runs.finishedAt, periodStart('week', now))));
-  return rows.map((row) => ({ finishedAt: row.finishedAt!, accuracy: row.accuracy! }));
+    .where(and(finishedBy(playerId), sql`${runs.stars} > 0 and ${runs.day} is not null`))
+    .groupBy(runs.day)
+    .orderBy(runs.day);
+  return rows.map((row) => ({ day: row.day!, rounds: row.rounds }));
 }
 
 export async function readProgress(db: Db, playerId: string, now: number): Promise<Progress> {
-  const lessons = await db.select().from(lessonProgress).where(eq(lessonProgress.playerId, playerId));
   const earned = await db
     .select({ id: achievements.achievementId })
     .from(achievements)
     .where(eq(achievements.playerId, playerId));
+  // The player's date can be a day from the server's, so their week can have started a day earlier.
+  const since = periodKey('day', periodStart('week', now - 86_400_000));
   return {
-    lessons: lessons.map((row) => ({
-      lessonId: row.lessonId,
-      bestScore: row.bestScore,
-      stars: row.stars,
-      completed: row.completedAt !== null,
-    })),
-    goals: goalStates(await recentRuns(db, playerId, now), now),
+    rounds: await readRounds(db, playerId),
+    days: (await wonDays(db, playerId)).filter((entry) => entry.day >= since),
     achievements: earned.map((row) => row.id),
   };
 }
 
 /**
- * Recomputes goals and achievements from the finished runs. Running it again for the same run changes
+ * Recomputes goals and badges from the finished runs. Running it again for the same run changes
  * nothing, which is what lets a browser safely resend a finish whose answer it never received.
  */
 export async function award(db: Db, playerId: string, runId: string, now: number): Promise<void> {
   const [totals] = await db
-    .select({
-      runs: sql<number>`count(*)`,
-      bestWpm: sql<number>`max(${runs.wpm})`,
-      bestAccuracy: sql<number>`max(${runs.accuracy})`,
-    })
+    .select({ finished: sql<number>`count(*)`, bestAccuracy: sql<number>`max(${runs.accuracy})` })
     .from(runs)
-    .where(and(eq(runs.playerId, playerId), eq(runs.status, 'finished')));
-  const completed = await db
-    .select({ lessonId: lessonProgress.lessonId })
-    .from(lessonProgress)
-    .where(and(eq(lessonProgress.playerId, playerId), sql`${lessonProgress.completedAt} is not null`));
+    .where(finishedBy(playerId));
+  const perRound = await db
+    .select({ id: runs.lessonId, days: sql<number>`count(distinct ${runs.day})` })
+    .from(runs)
+    .where(finishedBy(playerId))
+    .groupBy(runs.lessonId);
+  const days = await wonDays(db, playerId);
 
-  for (const goal of goalStates(await recentRuns(db, playerId, now), now)) {
+  const run = await db.select({ day: runs.day }).from(runs).where(eq(runs.id, runId)).get();
+  for (const goal of run?.day ? goalStates(days, run.day) : []) {
     if (goal.progress === 0) continue;
     const completedAt = goal.progress >= goal.target ? now : null;
     await db
@@ -63,8 +72,14 @@ export async function award(db: Db, playerId: string, runId: string, now: number
       });
   }
 
-  const ids = earnedAchievements({ ...totals!, lessonsCompleted: completed.length });
-  for (const achievementId of ids) {
+  const badges = earnedBadges({
+    ...totals!,
+    rounds: await readRounds(db, playerId),
+    days,
+    played: perRound.map((row) => row.id),
+    cameBack: perRound.some((row) => findRound(row.id) && row.days > 1),
+  });
+  for (const achievementId of badges) {
     await db.insert(achievements).values({ playerId, achievementId, runId, earnedAt: now }).onConflictDoNothing();
   }
 }

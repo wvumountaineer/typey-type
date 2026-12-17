@@ -1,10 +1,13 @@
-// Intent: the approved plan's "unit tests for award rules": daily and weekly goals, lesson stars.
+// Intent: the approved plan's stars at 80, 90 and 97% accuracy; goals of 3 rounds a day and 3 practice
+// days a week in the player's own day (the browser's date, within a day of the server's); and badges
+// for the path, skill, habit and exploring.
 import { describe, expect, it } from 'vitest';
-import { goalStates, periodKey, starsFor } from '../../src/shared/awards';
+import { acceptedDay, earnedBadges, goalStates, periodKey, type Stats } from '../../src/shared/awards';
+import { starsFor } from '../../src/shared/games/core';
 
 const at = (iso: string) => Date.parse(iso);
 
-describe('lesson stars', () => {
+describe('round stars', () => {
   it.each([
     [0.799, 0],
     [0.8, 1],
@@ -15,34 +18,70 @@ describe('lesson stars', () => {
   });
 });
 
-describe('goal periods', () => {
-  it('keeps one week from Monday to Sunday in UTC', () => {
+describe('goals', () => {
+  it('keeps one week from Monday to Sunday', () => {
     expect(periodKey('week', at('2026-12-16T12:00:00Z'))).toBe('week-of-2026-12-14');
     expect(periodKey('week', at('2026-12-20T23:59:59Z'))).toBe('week-of-2026-12-14');
     expect(periodKey('week', at('2026-12-21T00:00:00Z'))).toBe('week-of-2026-12-21');
   });
 
-  const careful = (accuracy: number) =>
-    goalStates([{ finishedAt: at('2026-12-16T09:00:00Z'), accuracy }], at('2026-12-16T10:00:00Z')).find(
-      (state) => state.goalId === 'daily-careful',
-    )!.progress;
+  it('counts today’s rounds for the day and this week’s days for the week', () => {
+    const days = [
+      { day: '2026-12-13', rounds: 4 }, // last week
+      { day: '2026-12-15', rounds: 5 },
+      { day: '2026-12-16', rounds: 2 },
+    ];
 
-  it('counts toward the careful goal only from 95% accuracy', () => {
-    expect([careful(0.949), careful(0.95)]).toEqual([0, 1]);
+    expect(goalStates(days, '2026-12-16').map(({ goalId, progress }) => [goalId, progress])).toEqual([
+      ['daily-rounds', 2],
+      ['weekly-days', 2],
+    ]);
   });
 
-  it('counts each run toward the goals whose period it falls in', () => {
-    const runs = [
-      { finishedAt: at('2026-12-13T10:00:00Z'), accuracy: 1 }, // last week
-      { finishedAt: at('2026-12-15T10:00:00Z'), accuracy: 1 }, // yesterday
-      { finishedAt: at('2026-12-16T08:00:00Z'), accuracy: 0.9 },
-      { finishedAt: at('2026-12-16T09:00:00Z'), accuracy: 1 },
+  // 2 AM UTC on the 17th is still the evening of the 16th in California.
+  const now = at('2026-12-17T02:00:00Z');
+
+  it.each(['2026-12-16', '2026-12-17', '2026-12-18'])('believes a browser that says it is %s', (day) => {
+    expect(acceptedDay(day, now)).toBe(day);
+  });
+
+  it.each(['2026-12-15', '2026-12-19', '2026-02-30', 'today', undefined])(
+    'uses the server’s date instead of %s',
+    (day) => {
+      expect(acceptedDay(day, now)).toBe('2026-12-17');
+    },
+  );
+});
+
+describe('badges', () => {
+  const nothing: Stats = { rounds: [], days: [], finished: 0, bestAccuracy: 0, played: [], cameBack: false };
+
+  it('gives none for nothing', () => {
+    expect(earnedBadges(nothing)).toEqual([]);
+  });
+
+  it('gives the daily goal for 3 rounds on any one day, not across days', () => {
+    const spread = [
+      { day: '2026-12-14', rounds: 2 },
+      { day: '2026-12-15', rounds: 2 },
     ];
-    const states = goalStates(runs, at('2026-12-16T10:00:00Z'));
-    expect(states.map(({ goalId, progress }) => [goalId, progress])).toEqual([
-      ['daily-3-runs', 2],
-      ['daily-careful', 1],
-      ['weekly-10-runs', 3],
+    expect(earnedBadges({ ...nothing, days: spread })).toEqual([]);
+    expect(earnedBadges({ ...nothing, days: [{ day: '2026-12-10', rounds: 3 }] })).toEqual(['daily-goal']);
+  });
+
+  it('gives the weekly goal for 3 days of one week, not of two', () => {
+    const days = (...list: string[]) => list.map((day) => ({ day, rounds: 1 }));
+
+    expect(earnedBadges({ ...nothing, days: days('2026-12-13', '2026-12-14', '2026-12-15') })).toEqual([]);
+    expect(earnedBadges({ ...nothing, days: days('2026-12-14', '2026-12-15', '2026-12-20') })).toEqual([
+      'weekly-goal',
     ]);
+  });
+
+  it('counts different games played, whatever their rounds', () => {
+    const played = ['c1-finger-match-1', 'c1-finger-match-2', 'c1-word-train-1', 'c1-word-drops-1'];
+
+    expect(earnedBadges({ ...nothing, played })).toEqual([]);
+    expect(earnedBadges({ ...nothing, played: [...played, 'c1-code-lock-1'] })).toEqual(['four-games']);
   });
 });

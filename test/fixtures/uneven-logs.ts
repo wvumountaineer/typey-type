@@ -1,11 +1,7 @@
 // Keystroke logs captured from a browser with the same key handling as the game: [key, ms since the first press].
 // A script typed them, pausing 80 to 320 ms between keys. It is not a person: no recording of a person
 // exists here, so nothing yet shows that real typing passes the checks.
-import { LESSONS } from '../../src/shared/definitions';
 import type { Keystroke } from '../../src/shared/typing';
-
-export const passageText = (passageId: string) =>
-  LESSONS.flatMap((lesson) => lesson.passages).find((passage) => passage.id === passageId)!.text;
 
 /** Keyed by passage id. */
 export const UNEVEN_LOGS: Record<string, Keystroke[]> = {

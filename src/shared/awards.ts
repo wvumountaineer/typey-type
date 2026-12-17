@@ -1,21 +1,51 @@
-import { ACHIEVEMENTS, GOALS, STAR_ACCURACY, type Goal, type Period, type Stats } from './definitions';
+import {
+  CHAPTERS,
+  findRound,
+  GOALS,
+  MASTER,
+  ROUNDS,
+  type BadgeId,
+  type Goal,
+  type Period,
+} from './definitions';
+import { gameStars, isMastered, roundStars, type RoundProgress } from './path';
 
-export function starsFor(accuracy: number): number {
-  return STAR_ACCURACY.filter((needed) => accuracy >= needed).length;
-}
+const DAY_MS = 86_400_000;
 
-/** Days and ISO weeks are counted in UTC so every player's goals reset at the same moment. */
 export function periodStart(period: Period, now: number): number {
   const date = new Date(now);
   const midnight = Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
   if (period === 'day') return midnight;
   const daysSinceMonday = (date.getUTCDay() + 6) % 7;
-  return midnight - daysSinceMonday * 86_400_000;
+  return midnight - daysSinceMonday * DAY_MS;
 }
 
+/** '2026-12-16' for a day, 'week-of-2026-12-14' for its ISO week. */
 export function periodKey(period: Period, now: number): string {
   const day = new Date(periodStart(period, now)).toISOString().slice(0, 10);
   return period === 'day' ? day : `week-of-${day}`;
+}
+
+/** The date where the player is, which their goals count in. */
+export function localDay(now: number): string {
+  const date = new Date(now);
+  return periodKey('day', Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+}
+
+/** A browser's date is believed within a day of the server's, the widest any time zone differs. */
+export function acceptedDay(claimed: unknown, now: number): string {
+  const server = periodKey('day', now);
+  if (typeof claimed !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(claimed)) return server;
+  const at = Date.parse(claimed);
+  // Parsing rolls 31 November over into December, so the date has to read back unchanged.
+  if (Number.isNaN(at) || periodKey('day', at) !== claimed) return server;
+  return Math.abs(at - periodStart('day', now)) <= DAY_MS ? claimed : server;
+}
+
+/** Rounds won with a star on one of the player's days. */
+export interface DayCount {
+  day: string;
+  rounds: number;
 }
 
 export interface GoalState {
@@ -25,21 +55,50 @@ export interface GoalState {
   target: number;
 }
 
-export function goalState(goal: Goal, runs: { finishedAt: number; accuracy: number }[], now: number): GoalState {
-  const start = periodStart(goal.period, now);
-  const counted = runs.filter((run) => run.finishedAt >= start && run.accuracy >= goal.minAccuracy).length;
-  return {
-    goalId: goal.id,
-    periodKey: periodKey(goal.period, now),
-    progress: Math.min(counted, goal.target),
-    target: goal.target,
+export function goalState(goal: Goal, days: DayCount[], today: string): GoalState {
+  const key = periodKey(goal.period, Date.parse(today));
+  const inPeriod = days.filter((entry) => periodKey(goal.period, Date.parse(entry.day)) === key);
+  const counted = goal.period === 'day' ? inPeriod.reduce((sum, entry) => sum + entry.rounds, 0) : inPeriod.length;
+  return { goalId: goal.id, periodKey: key, progress: Math.min(counted, goal.target), target: goal.target };
+}
+
+export const goalStates = (days: DayCount[], today: string): GoalState[] =>
+  GOALS.map((goal) => goalState(goal, days, today));
+
+export interface Stats {
+  rounds: RoundProgress[];
+  days: DayCount[];
+  finished: number;
+  bestAccuracy: number;
+  /** Ids of every round with a finished run. */
+  played: string[];
+  cameBack: boolean;
+}
+
+/** Whether any day, or week, the player has played met its goal. */
+const everMet = (period: Period, days: DayCount[]) =>
+  GOALS.filter((goal) => goal.period === period).every((goal) =>
+    days.some((entry) => goalState(goal, days, entry.day).progress >= goal.target),
+  );
+
+export function earnedBadges(stats: Stats): BadgeId[] {
+  const games = new Set(stats.played.flatMap((id) => findRound(id)?.game ?? [])).size;
+  const threeStars = (game: string) =>
+    ROUNDS.some((round) => round.game === game && roundStars(stats.rounds, round) === 3);
+  const earned: Record<BadgeId, boolean> = {
+    'first-star': stats.rounds.some((round) => round.stars > 0),
+    'home-row-master': isMastered(stats.rounds, 1),
+    'top-row-master': isMastered(stats.rounds, 2),
+    'clean-round': stats.bestAccuracy >= 1,
+    'gold-master': CHAPTERS.some((chapter) => gameStars(stats.rounds, chapter.number, MASTER) === 3),
+    'every-balloon': threeStars('word-drops'),
+    'fastest-pacer': threeStars('pace-race'),
+    'daily-goal': everMet('day', stats.days),
+    'weekly-goal': everMet('week', stats.days),
+    'rounds-25': stats.finished >= 25,
+    'four-games': games >= 4,
+    'eight-games': games >= 8,
+    'came-back': stats.cameBack,
   };
-}
-
-export function goalStates(runs: { finishedAt: number; accuracy: number }[], now: number): GoalState[] {
-  return GOALS.map((goal) => goalState(goal, runs, now));
-}
-
-export function earnedAchievements(stats: Stats): string[] {
-  return ACHIEVEMENTS.filter((achievement) => achievement.earned(stats)).map((achievement) => achievement.id);
+  return (Object.keys(earned) as BadgeId[]).filter((id) => earned[id]);
 }

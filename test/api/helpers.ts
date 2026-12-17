@@ -2,7 +2,8 @@ import { applyD1Migrations } from 'cloudflare:test';
 import { env, exports } from 'cloudflare:workers';
 import { afterEach, beforeAll, beforeEach, vi } from 'vitest';
 import type { Env as AppEnv } from '../../src/worker/env';
-import type { Keystroke } from '../../src/shared/typing';
+import type { Me } from '../../src/shared/api';
+import type { Recorded } from '../fixtures/game-logs';
 
 declare global {
   // eslint-disable-next-line @typescript-eslint/no-namespace
@@ -52,10 +53,17 @@ export async function newPlayer(nickname = 'Brave Otter 27') {
   return { cookie: setCookie.split(';')[0]!, setCookie, saveCode: answer.data.saveCode, status: answer.status };
 }
 
-export async function startRun(cookie: string, lessonId = 'home-row', passageId = 'home-row-1') {
-  const answer = await api<{ runId: string }>('/runs', { cookie, body: { lessonId, passageId } });
-  return answer.data.runId;
+/** Starts a recorded round, naming its seed as a browser does for one it played offline. */
+export async function startRound(cookie: string, { roundId, seed }: Recorded) {
+  const answer = await api<{ runId: string; error?: string }>('/runs', { cookie, body: { roundId, seed } });
+  return { status: answer.status, ...answer.data };
 }
 
-/** 'sad lad; a flask; dad asks' with no mistakes at 200 ms a key: 62.4 words a minute. */
-export const CLEAN_LOG: Keystroke[] = [...'sad lad; a flask; dad asks'].map((key, index) => [key, index * 200]);
+/** Plays a recorded round through the API. */
+export async function playRound(cookie: string, recorded: Recorded, day?: string) {
+  const { runId } = await startRound(cookie, recorded);
+  return api<{ result: { stars: number; score: number }; progress: Me['progress'] }>(`/runs/${runId}/finish`, {
+    cookie,
+    body: { keystrokes: recorded.keystrokes, day },
+  });
+}

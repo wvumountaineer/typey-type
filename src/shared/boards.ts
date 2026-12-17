@@ -1,5 +1,5 @@
 import { periodKey } from './awards';
-import { BOARD_KINDS, findLesson } from './definitions';
+import { BOARD_KINDS, findTrial } from './definitions';
 
 export const BOARD_SIZE = 100;
 
@@ -15,5 +15,5 @@ export function boardsFor(lessonId: string, startedAt: number, kinds = BOARD_KIN
 
 export function isBoardId(id: string): boolean {
   if (id === 'all-time' || /^week-of-\d{4}-\d{2}-\d{2}$/.test(id)) return true;
-  return id.startsWith('lesson-') && findLesson(id.slice('lesson-'.length)) !== undefined;
+  return id.startsWith('lesson-') && findTrial(id.slice('lesson-'.length)) !== undefined;
 }

@@ -1,11 +1,10 @@
 import { useEffect, useState } from 'react';
 import type { BoardEntry, OwnRank } from '../shared/api';
 import { BOARD_SIZE, boardsFor } from '../shared/boards';
-import { LESSONS } from '../shared/definitions';
 import { call } from './api';
 
-// Game design chooses which boards to show; until then, the first one runs are counted on.
-const board = () => boardsFor(LESSONS[0]!.id, Date.now())[0]!;
+// The Speed Trial chooses which boards to show; until then, the first one a ranked run counts on.
+const board = () => boardsFor('speed-trial', Date.now())[0]!;
 
 export function Leaderboard({ nickname, onBack }: { nickname?: string; onBack: () => void }) {
   const [entries, setEntries] = useState<BoardEntry[] | 'unavailable' | null>(null);
@@ -23,13 +22,13 @@ export function Leaderboard({ nickname, onBack }: { nickname?: string; onBack: (
 
   return (
     <main aria-busy={entries === null}>
-      <button onClick={onBack}>All lessons</button>
+      <button onClick={onBack}>All games</button>
       <h1>World leaderboard</h1>
       <p className="muted">The top {BOARD_SIZE} best scores. The list updates about once a minute.</p>
       {own && (
         <p className="own-rank">
           {own.rank === null
-            ? 'You are not on the leaderboard yet. Finish a lesson to join.'
+            ? 'You are not on the leaderboard yet. The Speed Trial will open it.'
             : `Your place: ${own.rank}, with a score of ${own.score}.`}
         </p>
       )}
@@ -37,7 +36,7 @@ export function Leaderboard({ nickname, onBack }: { nickname?: string; onBack: (
       {entries === 'unavailable' && <p role="alert">The leaderboard cannot be reached. Try again in a moment.</p>}
       {Array.isArray(entries) &&
         (entries.length === 0 ? (
-          <p>No scores yet.</p>
+          <p>No scores yet. The Speed Trial will open the leaderboard.</p>
         ) : (
           <table className="board">
             <thead>

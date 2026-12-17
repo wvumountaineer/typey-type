@@ -1,8 +1,10 @@
-import type { GoalState } from './awards';
+import type { DayCount } from './awards';
+import type { RoundProgress } from './path';
 
 export interface Progress {
-  lessons: { lessonId: string; bestScore: number; stars: number; completed: boolean }[];
-  goals: GoalState[];
+  rounds: RoundProgress[];
+  /** The player's recent days with a won round, enough to show this week's goals. */
+  days: DayCount[];
   achievements: string[];
 }
 

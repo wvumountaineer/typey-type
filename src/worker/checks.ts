@@ -28,7 +28,7 @@ export function outlastsServer(log: Keystroke[], elapsedMs: number): boolean {
 }
 
 /** What makes a finished run look scripted. A flagged run is kept off the board until reviewed. */
-export function suspicions(log: Keystroke[], result: Result): Flag[] {
+export function suspicions(log: Keystroke[], result: Pick<Result, 'wpm'>): Flag[] {
   // Keys with longer names (Shift, Backspace) type nothing.
   const times = log.filter(([key]) => [...key].length === 1).map(([, at]) => at);
   const gaps = times.slice(1).map((at, index) => at - times[index]!);

@@ -1,6 +1,9 @@
 // Intent: the task's "board IDs allow all-time, weekly or per-lesson boards for game design to choose".
 import { describe, expect, it } from 'vitest';
 import { boardsFor, isBoardId } from '../../src/shared/boards';
+import { lendTrials } from '../fixtures/trial-passages';
+
+lendTrials();
 
 describe('board ids', () => {
   it('names an all-time, a weekly and a per-lesson board for a run', () => {

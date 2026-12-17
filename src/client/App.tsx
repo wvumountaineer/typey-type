@@ -1,16 +1,19 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { Me } from '../shared/api';
-import type { Lesson } from '../shared/definitions';
+import type { Round } from '../shared/definitions';
 import { SITE } from '../shared/site';
 import { call } from './api';
+import { BreakPrompt } from './BreakPrompt';
 import { Home } from './Home';
 import { Leaderboard } from './Leaderboard';
 import { Play } from './Play';
 import { Privacy } from './Privacy';
 import { Restore } from './Restore';
 import { loadProfile, saveProfile, type PendingRun, type Profile } from './store';
-import { keepRun, sync } from './sync';
+import { keepRun, sync, withLocalResult } from './sync';
 import { Welcome } from './Welcome';
+
+const NOTHING: Me['progress'] = { rounds: [], days: [], achievements: [] };
 
 type Screen =
   | { name: 'loading' }
@@ -19,13 +22,15 @@ type Screen =
   | { name: 'restore' }
   | { name: 'home' }
   | { name: 'board' }
-  | { name: 'play'; lesson: Lesson; round: number };
+  | { name: 'play'; round: Round; attempt: number };
 
 export function App() {
   const [path, setPath] = useState(location.pathname);
   const [screen, setScreen] = useState<Screen>({ name: 'loading' });
   const [profile, setProfile] = useState<Profile | null>(loadProfile);
   const [offline, setOffline] = useState(false);
+  // Without a player, stars still open the next round until the page closes.
+  const [guest, setGuest] = useState(NOTHING);
 
   const signedOut = useCallback(() => {
     saveProfile(null);
@@ -76,7 +81,9 @@ export function App() {
   }
 
   async function finished(run: PendingRun): Promise<boolean> {
+    if (!loadProfile()) setGuest((progress) => withLocalResult(progress, run));
     keepRun(run);
+    setProfile(loadProfile());
     const outcome = await sync();
     if (outcome === 'signed-out') {
       signedOut();
@@ -91,6 +98,10 @@ export function App() {
     setScreen({ name: 'home' });
     void refresh();
   }
+
+  const progress = profile?.progress ?? guest;
+  const play = (round: Round) =>
+    setScreen((current) => ({ name: 'play', round, attempt: current.name === 'play' ? current.attempt + 1 : 0 }));
 
   function content() {
     if (path === '/privacy') return <Privacy onBack={() => go('/')} />;
@@ -128,7 +139,8 @@ export function App() {
         return (
           <Home
             profile={profile}
-            onPlay={(lesson) => setScreen({ name: 'play', lesson, round: 0 })}
+            progress={progress}
+            onPlay={play}
             onRestore={() => setScreen({ name: 'restore' })}
             onBoard={() => setScreen({ name: 'board' })}
           />
@@ -138,13 +150,13 @@ export function App() {
       case 'play':
         return (
           <Play
-            key={screen.round}
-            lesson={screen.lesson}
+            key={`${screen.round.id}:${screen.attempt}`}
+            round={screen.round}
+            progress={progress}
             canSave={profile !== null}
             onFinished={finished}
+            onPlay={play}
             onLeave={home}
-            onAgain={() => setScreen({ ...screen, round: screen.round + 1 })}
-            onBoard={() => setScreen({ name: 'board' })}
           />
         );
     }
@@ -160,6 +172,7 @@ export function App() {
           </span>
         )}
       </header>
+      <BreakPrompt />
       {content()}
       <footer>
         <a

@@ -15,6 +15,13 @@
       "when": 1797456974665,
       "tag": "0001_leaderboard",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1797465297989,
+      "tag": "0002_supreme_blizzard",
+      "breakpoints": true
     }
   ]
 }

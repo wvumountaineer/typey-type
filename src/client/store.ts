@@ -7,8 +7,10 @@ export interface PendingRun {
   runId?: string;
   /** The server's signature for a ranked run; a run without one counts for progress only. */
   token?: string;
-  lessonId: string;
-  passageId: string;
+  roundId: string;
+  seed: number;
+  /** The player's date when they played. */
+  day: string;
   keystrokes: Keystroke[];
 }
 

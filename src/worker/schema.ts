@@ -18,6 +18,7 @@ const playerId = () =>
     .notNull()
     .references(() => players.id, { onDelete: 'cascade' });
 
+/** A game round keeps its round id in `lesson_id` and its seed in `passage_id`; a trial uses both as named. */
 export const runs = sqliteTable(
   'runs',
   {
@@ -32,6 +33,9 @@ export const runs = sqliteTable(
     accuracy: real('accuracy'),
     score: integer('score'),
     keystrokes: text('keystrokes'),
+    stars: integer('stars'),
+    /** The player's own date, which goals count in. */
+    day: text('day'),
     /** Why a ranked run looks scripted, comma-separated; null when nothing does. */
     flags: text('flags'),
     /** A moderator's decision, if one was made. */

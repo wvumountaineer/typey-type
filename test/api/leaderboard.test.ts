@@ -9,10 +9,12 @@ import type { Keystroke } from '../../src/shared/typing';
 import worker from '../../src/worker';
 import { FLAGGED, hide, restore } from '../../src/worker/moderation';
 import { SCRIPTED_120_MS, SCRIPTED_5_MS } from '../fixtures/scripted-logs';
+import { lendTrials } from '../fixtures/trial-passages';
 import { UNEVEN_LOGS } from '../fixtures/uneven-logs';
 import { api, HUMAN, newPlayer, useDatabaseAndTurnstile } from './helpers';
 
 useDatabaseAndTurnstile();
+lendTrials();
 
 const HOME = UNEVEN_LOGS['home-row-1']!;
 /** The same keys with every time stretched: slower typing with the same rhythm. */

@@ -1,158 +1,276 @@
 import { useEffect, useRef, useState } from 'react';
-import type { Lesson } from '../shared/definitions';
-import { MAX_KEYSTROKES, press, replay, START, type Keystroke, type Result } from '../shared/typing';
+import type { Progress } from '../shared/api';
+import { localDay } from '../shared/awards';
+import { CHAPTERS, GAMES, ROLES, roundsFor, type Round } from '../shared/definitions';
+import {
+  isSeed,
+  outcomeOf,
+  pressKey,
+  randomSeed,
+  READY_KEY,
+  settle,
+  startRound,
+  type Outcome,
+  type Tally,
+} from '../shared/games';
+import { beaten, PACERS, type PaceRace } from '../shared/games/pace-race';
+import { caught, DROPS, type WordDrops } from '../shared/games/word-drops';
+import { gameStars, isGameOpen, isRoundOpen, nextRound } from '../shared/path';
+import { MAX_KEYSTROKES, type Keystroke } from '../shared/typing';
 import { call } from './api';
+import { notePlay } from './breaks';
+import { Board, NewKeys } from './games/Board';
+import { Stars } from './Stars';
 import type { PendingRun } from './store';
-import { botCheckToken } from './turnstile';
+import { sync } from './sync';
 
-interface Round {
+/** Games whose picture changes while no key is pressed. */
+const CLOCKED = ['word-drops', 'memory-flash', 'pace-race'];
+
+interface Issued {
   runId?: string;
-  token?: string;
-  passage: Lesson['passages'][number];
+  seed: number;
 }
 
-const randomPassage = (lesson: Lesson) => lesson.passages[Math.floor(Math.random() * lesson.passages.length)]!;
-
 export function Play({
-  lesson,
+  round,
+  progress,
   canSave,
   onFinished,
+  onPlay,
   onLeave,
-  onAgain,
-  onBoard,
 }: {
-  lesson: Lesson;
+  round: Round;
+  progress: Progress;
   canSave: boolean;
   onFinished: (run: PendingRun) => Promise<boolean>;
+  onPlay: (round: Round) => void;
   onLeave: () => void;
-  onAgain: () => void;
-  onBoard: () => void;
 }) {
-  const [round, setRound] = useState<Round | null>(null);
-  const [typed, setTyped] = useState(START);
-  const [result, setResult] = useState<Result | null>(null);
+  const [issued, setIssued] = useState<Issued | null>(null);
+  const [state, setState] = useState<Tally | null>(null);
+  const [now, setNow] = useState(0);
+  const [result, setResult] = useState<{ outcome: Outcome; state: Tally } | null>(null);
   const [saved, setSaved] = useState<boolean | null>(null);
-  const issued = useRef<Promise<Round> | null>(null);
+  const request = useRef<Promise<Issued> | null>(null);
+  const game = GAMES[round.game];
 
   useEffect(() => {
     let current = true;
     // Kept in a ref so that React running this effect twice still issues one run.
-    issued.current ??= (async () => {
-      // A short wait: without the check the lesson still plays and saves, only off the leaderboard.
-      const turnstileToken = canSave ? await botCheckToken(5000) : null;
-      const answer = canSave
-        ? await call<{ runId: string; passageId: string; token?: string }>('/runs', {
-            lessonId: lesson.id,
-            turnstileToken: turnstileToken ?? undefined,
-          })
-        : null;
-      if (answer?.kind !== 'ok') return { passage: randomPassage(lesson) };
-      const passage = lesson.passages.find((candidate) => candidate.id === answer.data.passageId);
-      // A page older than the server may not know the passage it picked.
-      const { runId, token } = answer.data;
-      return passage ? { runId, token, passage } : { passage: randomPassage(lesson) };
+    request.current ??= (async () => {
+      if (!canSave) return { seed: randomSeed() };
+      // Rounds still on their way can be what opened this one.
+      await sync();
+      const answer = await call<{ runId: string; seed: number }>('/runs', { roundId: round.id });
+      return answer.kind === 'ok' && isSeed(answer.data.seed) ? answer.data : { seed: randomSeed() };
     })();
-    void issued.current.then((value) => current && setRound(value));
+    void request.current.then((value) => current && setIssued(value));
     return () => {
       current = false;
     };
-  }, [lesson, canSave]);
+  }, [round, canSave]);
 
   useEffect(() => {
-    if (!round || result) return;
-    const log: Keystroke[] = [];
-    let state = START;
+    if (!issued) return;
+    const { runId, seed } = issued;
+    let log: Keystroke[] = [];
+    let committed: Tally | null = null;
     let started = 0;
+    let frame = 0;
+
+    function end(final: Tally) {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('keydown', onKeyDown);
+      notePlay();
+      setState(final);
+      setResult({ outcome: outcomeOf(round, final), state: final });
+      const run = { runId, roundId: round.id, seed, day: localDay(Date.now()), keystrokes: log };
+      void onFinished(run).then(setSaved);
+    }
+
+    // Only keys change the committed state, as in the server's replay. The clock just redraws it.
+    function tick() {
+      const at = performance.now() - started;
+      const view = settle(round, committed!, at);
+      if (view.done) return end(view);
+      setState(view);
+      setNow(at);
+      frame = requestAnimationFrame(tick);
+    }
 
     function onKeyDown(event: KeyboardEvent) {
       if (event.key === 'Escape') return onLeave();
       // AltGr reports both Ctrl and Alt and types a character; either one alone is a shortcut.
       if (event.repeat || event.metaKey || event.ctrlKey !== event.altKey || event.key.length > 20) return;
       if ([...event.key].length === 1) event.preventDefault();
-      if (log.length === 0) started = event.timeStamp;
-      log.push([event.key, Math.max(0, Math.round(event.timeStamp - started))]);
-      state = press(round!.passage.text, state, event.key);
-      if (log.length >= MAX_KEYSTROKES) {
-        log.length = 0;
-        state = START;
+      if (!committed) {
+        if (event.key !== READY_KEY) return;
+        notePlay();
+        started = event.timeStamp;
+        log = [[READY_KEY, 0]];
+        committed = startRound(round, seed);
+        setState(committed);
+        setNow(0);
+        if (CLOCKED.includes(round.game)) frame = requestAnimationFrame(tick);
+        return;
       }
-      setTyped(state);
-      if (!state.done) return;
-      window.removeEventListener('keydown', onKeyDown);
-      setResult(replay(round!.passage.text, log));
-      const { runId, token, passage } = round!;
-      void onFinished({ runId, token, lessonId: lesson.id, passageId: passage.id, keystrokes: log }).then(setSaved);
+      const at = Math.max(0, Math.round(event.timeStamp - started));
+      log.push([event.key, at]);
+      notePlay();
+      committed = pressKey(round, committed, event.key, at);
+      if (committed.done) return end(committed);
+      // Too long to send: back to the ready screen.
+      if (log.length >= MAX_KEYSTROKES) {
+        cancelAnimationFrame(frame);
+        committed = null;
+        setState(null);
+        return;
+      }
+      setState(committed);
+      setNow(at);
     }
 
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-    // The log lives in this effect, so it must not restart while a round is being typed.
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+    // The log lives in this effect, so it must not restart while a round is being played.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [round, result]);
+  }, [issued]);
 
-  if (!round) return <main aria-busy="true">Getting your words ready</main>;
-  const { text } = round.passage;
+  if (!issued) return <main aria-busy="true">Getting the game ready</main>;
+
+  const chapter = CHAPTERS[round.chapter - 1]!;
+  const rounds = roundsFor(round.chapter, round.slot);
 
   return (
-    <main>
-      <h1>{lesson.title}</h1>
-      <p className="passage" data-testid="passage" aria-label={text}>
-        {[...text].map((character, index) => (
-          <span
-            key={index}
-            className={index < typed.position ? 'done' : index === typed.position ? 'next' : undefined}
-            aria-hidden="true"
-          >
-            {character}
-          </span>
-        ))}
+    <main className="play">
+      <p className="muted">
+        Chapter {round.chapter}: {chapter.title}. {ROLES[round.slot]}, round {round.level + 1} of {rounds.length}.
       </p>
-      {result ? (
-        <section aria-live="polite">
-          <h2>Finished</h2>
-          <dl className="stats">
-            <div>
-              <dt>Words a minute</dt>
-              <dd>{Math.round(result.wpm)}</dd>
-            </div>
-            <div>
-              <dt>Accuracy</dt>
-              <dd>{Math.floor(result.accuracy * 100)}%</dd>
-            </div>
-            <div>
-              <dt>Score</dt>
-              <dd>{result.score}</dd>
-            </div>
-          </dl>
-          <p>
-            {!canSave
+      <h1>{game.title}</h1>
+      {!state && (
+        <section className="ready">
+          <p>{game.story}</p>
+          {round.slot === 0 && <NewKeys keys={round.focus} />}
+          <p className="prompt">Press the space bar to start.</p>
+          <button onClick={onLeave}>All games</button>
+        </section>
+      )}
+      {state && !result && (
+        <>
+          <Board round={round} state={state} at={now} />
+          <button onClick={onLeave}>All games</button>
+        </>
+      )}
+      {result && (
+        <Result
+          round={round}
+          progress={progress}
+          {...result}
+          note={
+            !canSave
               ? 'This round was not saved.'
               : saved === null
                 ? 'Saving'
                 : saved
                   ? 'Saved.'
-                  : 'Kept on this computer. It will save when the game can connect.'}
-          </p>
-          {canSave && !round.token && <p className="muted">This round does not count for the leaderboard.</p>}
-          <div className="row">
-            <button onClick={onLeave}>All lessons</button>
-            {/* Held until the run is sent, so the board asked for next includes it. */}
-            <button onClick={onBoard} disabled={canSave && saved === null}>
-              Leaderboard
-            </button>
-            <button className="primary" onClick={onAgain}>
-              Play again
-            </button>
-          </div>
-        </section>
-      ) : (
-        <>
-          <p role="status">
-            {typed.position === 0 ? 'Start typing when you are ready.' : `Mistakes: ${typed.mistakes}`}
-          </p>
-          <button onClick={onLeave}>All lessons</button>
-        </>
+                  : 'Kept on this computer. It will save when the game can connect.'
+          }
+          onPlay={onPlay}
+          onLeave={onLeave}
+        />
       )}
     </main>
   );
+}
+
+function Result({
+  round,
+  progress,
+  outcome,
+  state,
+  note,
+  onPlay,
+  onLeave,
+}: {
+  round: Round;
+  progress: Progress;
+  outcome: Outcome;
+  state: Tally;
+  note: string;
+  onPlay: (round: Round) => void;
+  onLeave: () => void;
+}) {
+  const done = progress.rounds;
+  const following = roundsFor(round.chapter, round.slot)[round.level + 1];
+  const nextSlot = round.slot + 1;
+  const nextGame =
+    nextSlot < 4 && gameStars(done, round.chapter, round.slot) > 0 && isGameOpen(done, round.chapter, nextSlot)
+      ? nextRound(done, round.chapter, nextSlot)
+      : null;
+  const nextLevel = following && outcome.stars > 0 && isRoundOpen(done, following) ? following : null;
+  const onward = nextLevel ?? nextGame;
+
+  return (
+    <section aria-live="polite">
+      <h2>{outcome.stars > 0 ? 'Round won' : 'Not this time'}</h2>
+      <p>
+        <Stars count={outcome.stars} />
+      </p>
+      <dl className="stats">
+        <div>
+          <dt>Accuracy</dt>
+          <dd>{Math.floor(outcome.accuracy * 100)}%</dd>
+        </div>
+        <div>
+          <dt>Score</dt>
+          <dd>{outcome.score}</dd>
+        </div>
+        {round.game === 'word-drops' && (
+          <div>
+            <dt>Balloons caught</dt>
+            <dd>
+              {caught(state as WordDrops)} of {DROPS}
+            </dd>
+          </div>
+        )}
+        {round.game === 'pace-race' && (
+          <>
+            <div>
+              <dt>Pacers beaten</dt>
+              <dd>
+                {beaten(state as PaceRace)} of {PACERS.length}
+              </dd>
+            </div>
+            <div>
+              <dt>Words a minute</dt>
+              <dd>{Math.round(outcome.wpm)}</dd>
+            </div>
+          </>
+        )}
+      </dl>
+      {outcome.stars === 0 && <p>{howToWin(round)}</p>}
+      <p>{note}</p>
+      <div className="row">
+        <button onClick={onLeave}>All games</button>
+        <button className={onward ? undefined : 'primary'} onClick={() => onPlay(round)}>
+          Play again
+        </button>
+        {onward && (
+          <button className="primary" onClick={() => onPlay(onward)}>
+            {nextLevel ? 'Next round' : `Next game: ${GAMES[onward.game].title}`}
+          </button>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function howToWin(round: Round): string {
+  if (round.game === 'word-drops') return 'A star takes 8 balloons with 80% of your keys right.';
+  if (round.game === 'pace-race') return 'A star takes beating the first pacer with 80% of your keys right.';
+  return 'A star takes 80% of your keys right.';
 }

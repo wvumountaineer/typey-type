@@ -1,14 +1,14 @@
 // Intent: the task's cheat checks: typing at an ordinary, uneven pace passes; a speed cap, near-constant key rhythm,
 // impossible key gaps and a log longer than server time are caught.
 import { describe, expect, it } from 'vitest';
-import { findLesson } from '../../src/shared/definitions';
 import { replay, type Keystroke } from '../../src/shared/typing';
 import { outlastsServer, suspicions } from '../../src/worker/checks';
 import { SCRIPTED_120_MS, SCRIPTED_5_MS } from '../fixtures/scripted-logs';
-import { passageText, UNEVEN_LOGS } from '../fixtures/uneven-logs';
+import { passageText } from '../fixtures/trial-passages';
+import { UNEVEN_LOGS } from '../fixtures/uneven-logs';
 
 const flagsFor = (text: string, log: Keystroke[]) => suspicions(log, replay(text, log)!);
-const homeRow = findLesson('home-row')!.passages[0]!.text;
+const homeRow = passageText('home-row-1');
 
 describe('what makes a run look scripted', () => {
   it.each(Object.entries(UNEVEN_LOGS))('finds nothing in unevenly paced typing of %s', (passageId, log) => {

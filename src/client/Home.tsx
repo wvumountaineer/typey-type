@@ -1,84 +1,151 @@
 import { useState } from 'react';
-import { periodKey } from '../shared/awards';
-import { ACHIEVEMENTS, GOALS, LESSONS, type Lesson } from '../shared/definitions';
+import type { Progress } from '../shared/api';
+import { goalState, localDay } from '../shared/awards';
+import {
+  BADGE_FAMILIES,
+  BADGES,
+  CHAPTERS,
+  GAMES,
+  GOALS,
+  MASTER,
+  ROLES,
+  roundsFor,
+  type Chapter,
+  type Round,
+} from '../shared/definitions';
+import { gameStars, isChapterOpen, isGameOpen, isMastered, nextRound, reviewRound, roundStars } from '../shared/path';
+import { Stars } from './Stars';
 import type { Profile } from './store';
 
-const NOTHING = { lessons: [], goals: [], achievements: [] };
+const titleOf = (chapter: Chapter, slot: number) => GAMES[chapter.games[slot]!].title;
+
+function ChapterPath({
+  chapter,
+  progress,
+  onPlay,
+}: {
+  chapter: Chapter;
+  progress: Progress;
+  onPlay: (round: Round) => void;
+}) {
+  const done = progress.rounds;
+  const open = isChapterOpen(done, chapter.number);
+  const mastered = isMastered(done, chapter.number);
+  const before = CHAPTERS[chapter.number - 2];
+
+  return (
+    <section aria-label={`Chapter ${chapter.number}`}>
+      <h2>
+        Chapter {chapter.number}: {chapter.title}
+        {mastered && <span className="pill">Mastered</span>}
+      </h2>
+      {!open && before && (
+        <p className="muted">
+          Opens when {before.title} is mastered: a star on all 4 of its games and 2 stars on {titleOf(before, MASTER)}.
+          Know these keys already? Win 2 stars in every round of {titleOf(chapter, MASTER)} to skip ahead.
+        </p>
+      )}
+      <ol className="cards">
+        {chapter.games.map((game, slot) => {
+          const rounds = roundsFor(chapter.number, slot);
+          const available = isGameOpen(done, chapter.number, slot);
+          const won = rounds.filter((round) => roundStars(done, round) > 0).length;
+          const title = titleOf(chapter, slot);
+          return (
+            <li key={game} className={slot === MASTER ? 'master' : undefined}>
+              <span className="muted">
+                {slot + 1}. {ROLES[slot]}
+              </span>
+              <strong>{title}</strong>
+              <Stars count={gameStars(done, chapter.number, slot)} />
+              <span className="muted">
+                {won} of {rounds.length} rounds
+              </span>
+              {available ? (
+                <button
+                  className="primary"
+                  aria-label={open ? `Play ${title}` : `Skip test: ${title}`}
+                  onClick={() => onPlay(nextRound(done, chapter.number, slot))}
+                >
+                  {open ? 'Play' : 'Skip test'}
+                </button>
+              ) : (
+                <span className="locked muted">
+                  {open ? `Opens with a star on ${titleOf(chapter, slot - 1)}` : 'Locked'}
+                </span>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+    </section>
+  );
+}
 
 export function Home({
   profile,
+  progress,
   onPlay,
   onRestore,
   onBoard,
 }: {
   profile: Profile | null;
-  onPlay: (lesson: Lesson) => void;
+  progress: Progress;
+  onPlay: (round: Round) => void;
   onRestore: () => void;
   onBoard: () => void;
 }) {
   const [showCode, setShowCode] = useState(false);
-  const progress = profile?.progress ?? NOTHING;
-  const [now] = useState(Date.now);
+  const [today] = useState(() => localDay(Date.now()));
+  const goals = GOALS.map((goal) => ({ goal, ...goalState(goal, progress.days, today) }));
+  const dayDone = goals.some(({ goal, progress: count }) => goal.period === 'day' && count >= goal.target);
+  const review = dayDone ? reviewRound(progress.rounds) : null;
 
   return (
     <main>
       <h1>{profile ? `Hi, ${profile.nickname}` : 'Learn to type'}</h1>
       <button onClick={onBoard}>World leaderboard</button>
 
-      <h2>Lessons</h2>
-      <ul className="cards">
-        {LESSONS.map((lesson) => {
-          const done = progress.lessons.find((entry) => entry.lessonId === lesson.id);
-          const stars = done?.stars ?? 0;
-          return (
-            <li key={lesson.id}>
-              <strong>{lesson.title}</strong>
-              <span className="stars" role="img" aria-label={`${stars} of 3 stars`}>
-                {'★'.repeat(stars) + '☆'.repeat(3 - stars)}
-              </span>
-              <span className="muted">{done ? `Best score ${done.bestScore}` : 'Not played yet'}</span>
-              <button className="primary" aria-label={`Play ${lesson.title}`} onClick={() => onPlay(lesson)}>
-                Play
-              </button>
-            </li>
-          );
-        })}
+      <h2>Goals</h2>
+      <ul className="goals">
+        {goals.map(({ goal, progress: count }) => (
+          <li key={goal.id}>
+            <span>{goal.title}</span>
+            <progress value={count} max={goal.target} aria-label={goal.title} />
+            <span className="muted">{count >= goal.target ? 'Done' : `${count} of ${goal.target}`}</span>
+          </li>
+        ))}
       </ul>
+      {review && (
+        <p className="review">
+          Today’s goal is done. For a review, try {GAMES[review.game].title}, round {review.level + 1}.{' '}
+          <button onClick={() => onPlay(review)}>Play the review</button>
+        </p>
+      )}
+
+      {CHAPTERS.map((chapter) => (
+        <ChapterPath key={chapter.number} chapter={chapter} progress={progress} onPlay={onPlay} />
+      ))}
 
       {profile && (
         <>
-          <h2>Goals</h2>
-          <ul className="goals">
-            {GOALS.map((goal) => {
-              // Yesterday's count, still in this browser's copy, does not count today.
-              const state = progress.goals.find(
-                (entry) => entry.goalId === goal.id && entry.periodKey === periodKey(goal.period, now),
-              );
-              const count = state?.progress ?? 0;
-              return (
-                <li key={goal.id}>
-                  <span>{goal.title}</span>
-                  <progress value={count} max={goal.target} aria-label={goal.title} />
-                  <span className="muted">
-                    {count >= goal.target ? 'Done' : `${count} of ${goal.target}`}
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-
           <h2>Badges</h2>
-          <ul className="badges">
-            {ACHIEVEMENTS.map((achievement) => {
-              const earned = progress.achievements.includes(achievement.id);
-              return (
-                <li key={achievement.id} className={earned ? 'earned' : undefined}>
-                  {achievement.title}
-                  <span className="muted">{earned ? 'Earned' : 'Not yet'}</span>
-                </li>
-              );
-            })}
-          </ul>
+          {BADGE_FAMILIES.map((family) => (
+            <section key={family} aria-label={`${family} badges`}>
+              <h3>{family}</h3>
+              <ul className="badges">
+                {BADGES.filter((badge) => badge.family === family).map((badge) => {
+                  const earned = progress.achievements.includes(badge.id);
+                  return (
+                    <li key={badge.id} className={earned ? 'earned' : undefined}>
+                      {badge.title}
+                      <span className="muted">{earned ? 'Earned' : 'Not yet'}</span>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          ))}
         </>
       )}
 

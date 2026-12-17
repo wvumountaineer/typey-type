@@ -4,16 +4,19 @@ import { Hono, type Context } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { getCookie, setCookie } from 'hono/cookie';
 import { createMiddleware } from 'hono/factory';
-import { starsFor } from '../shared/awards';
+import { acceptedDay } from '../shared/awards';
 import { boardsFor, isBoardId } from '../shared/boards';
-import { findLesson } from '../shared/definitions';
+import { findRound, findTrial } from '../shared/definitions';
+import { starsFor } from '../shared/games/core';
+import { isSeed, randomSeed, replayRound } from '../shared/games';
 import { isNickname, normalizeSaveCode, randomSaveCode } from '../shared/names';
-import { isKeystrokeLog, replay } from '../shared/typing';
+import { isRoundOpen } from '../shared/path';
+import { isKeystrokeLog, replay, type Keystroke } from '../shared/typing';
 import { outlastsServer, suspicions } from './checks';
 import { cleanUp } from './cleanup';
 import type { Env } from './env';
 import { enter, ownRank, topEntries } from './leaderboard';
-import { award, readProgress } from './progress';
+import { award, readProgress, readRounds } from './progress';
 import { isRunToken, signRun } from './run-token';
 import { lessonProgress, players, runs } from './schema';
 import { passesTurnstile } from './turnstile';
@@ -146,7 +149,23 @@ app.get('/me', signedIn, async (c) => {
 
 app.post('/runs', addressLimit, signedIn, playerLimit('start'), async (c) => {
   const body = await readBody(c);
-  const lesson = typeof body.lessonId === 'string' ? findLesson(body.lessonId) : undefined;
+  const playerId = c.get('player').id;
+  const db = drizzle(c.env.DB);
+
+  if (body.roundId !== undefined) {
+    const round = typeof body.roundId === 'string' ? findRound(body.roundId) : undefined;
+    if (!round) return c.json({ error: 'unknown-round' }, 400);
+    if (!isRoundOpen(await readRounds(db, playerId), round)) return c.json({ error: 'locked' }, 403);
+    // A browser that played while the server was away names the seed it used.
+    const seed = isSeed(body.seed) ? body.seed : randomSeed();
+    const runId = newId();
+    await db
+      .insert(runs)
+      .values({ id: runId, playerId, lessonId: round.id, passageId: String(seed), startedAt: Date.now(), status: 'started' });
+    return c.json({ runId, seed }, 201);
+  }
+
+  const lesson = typeof body.lessonId === 'string' ? findTrial(body.lessonId) : undefined;
   if (!lesson) return c.json({ error: 'unknown-lesson' }, 400);
   // A browser that played while the server was away names the passage it showed.
   const passage =
@@ -155,8 +174,8 @@ app.post('/runs', addressLimit, signedIn, playerLimit('start'), async (c) => {
       : lesson.passages.find((candidate) => candidate.id === body.passageId);
   if (!passage) return c.json({ error: 'unknown-passage' }, 400);
 
-  const run = { id: newId(), playerId: c.get('player').id, passageId: passage.id, startedAt: Date.now() };
-  await drizzle(c.env.DB)
+  const run = { id: newId(), playerId, passageId: passage.id, startedAt: Date.now() };
+  await db
     .insert(runs)
     .values({ ...run, lessonId: lesson.id, status: 'started' });
   // Ranked only when the server chose the passage and a person asked: a run already typed cannot be
@@ -166,6 +185,15 @@ app.post('/runs', addressLimit, signedIn, playerLimit('start'), async (c) => {
   const token = ranked ? await signRun(secret, run) : undefined;
   return c.json({ runId: run.id, passageId: passage.id, token }, 201);
 });
+
+/** A round's or a trial's result from the keys pressed, or null when they do not finish it. */
+function score(lessonId: string, passageId: string, log: Keystroke[]) {
+  const round = findRound(lessonId);
+  if (round) return replayRound(round, Number(passageId), log);
+  const passage = findTrial(lessonId)?.passages.find((candidate) => candidate.id === passageId);
+  const result = passage ? replay(passage.text, log) : null;
+  return result && { ...result, stars: starsFor(result.accuracy) };
+}
 
 app.post('/runs/:id/finish', addressLimit, signedIn, playerLimit('finish'), async (c) => {
   const db = drizzle(c.env.DB);
@@ -179,7 +207,7 @@ app.post('/runs/:id/finish', addressLimit, signedIn, playerLimit('finish'), asyn
   if (!run) return c.json({ error: 'unknown-run' }, 404);
 
   const now = Date.now();
-  const { keystrokes, token } = await readBody(c);
+  const { keystrokes, token, day } = await readBody(c);
   const ranked = await isRunToken(c.env.RUN_TOKEN_SECRET, run, token);
   if (token !== undefined && !ranked) return c.json({ error: 'bad-run-token' }, 403);
   // A token is good for one finish. Awarding again repairs a first finish that stopped half way.
@@ -190,14 +218,13 @@ app.post('/runs/:id/finish', addressLimit, signedIn, playerLimit('finish'), asyn
   if (ranked && run.status !== 'started') return used();
 
   if (run.status === 'started') {
-    const passage = findLesson(run.lessonId)?.passages.find((candidate) => candidate.id === run.passageId);
-    const result = passage && isKeystrokeLog(keystrokes) ? replay(passage.text, keystrokes) : null;
-    if (!passage || !result || !isKeystrokeLog(keystrokes)) return c.json({ error: 'bad-keystrokes' }, 422);
+    const result = isKeystrokeLog(keystrokes) ? score(run.lessonId, run.passageId, keystrokes) : null;
+    if (!result || !isKeystrokeLog(keystrokes)) return c.json({ error: 'bad-keystrokes' }, 422);
     if (ranked && outlastsServer(keystrokes, now - run.startedAt)) {
       return c.json({ error: 'log-too-long' }, 422);
     }
 
-    const stars = starsFor(result.accuracy);
+    const { stars } = result;
     const flags = ranked ? suspicions(keystrokes, result) : [];
     const entries = ranked
       ? boardsFor(run.lessonId, run.startedAt).map((board) =>
@@ -238,6 +265,8 @@ app.post('/runs/:id/finish', addressLimit, signedIn, playerLimit('finish'), asyn
           wpm: result.wpm,
           accuracy: result.accuracy,
           score: result.score,
+          stars,
+          day: acceptedDay(day, now),
           keystrokes: JSON.stringify(keystrokes),
           flags: flags.length > 0 ? flags.join(',') : null,
         })
@@ -251,7 +280,7 @@ app.post('/runs/:id/finish', addressLimit, signedIn, playerLimit('finish'), asyn
   await award(db, playerId, runId, now);
   const saved = await db.select().from(runs).where(eq(runs.id, runId)).get();
   return c.json({
-    result: { wpm: saved!.wpm, accuracy: saved!.accuracy, score: saved!.score },
+    result: { wpm: saved!.wpm, accuracy: saved!.accuracy, score: saved!.score, stars: saved!.stars },
     progress: await readProgress(db, playerId, now),
   });
 });

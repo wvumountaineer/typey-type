@@ -1,49 +1,135 @@
 /**
- * Placeholder game content, to be replaced by game design. Lesson, goal and achievement ids are
- * stored in the database, so keep an id when its meaning stays and never reuse one for another.
+ * The course: chapters, games, goals and badges. Round, goal and badge ids are stored in the
+ * database, so keep an id when its meaning stays and never reuse one for another.
  */
-export const DEFINITIONS_VERSION = 1;
+export const DEFINITIONS_VERSION = 2;
 
-export interface Lesson {
-  id: string;
+export type GameId =
+  | 'finger-match'
+  | 'word-train'
+  | 'word-drops'
+  | 'code-lock'
+  | 'pick-a-path'
+  | 'memory-flash'
+  | 'pace-race'
+  | 'careful-climb';
+
+/**
+ * Ids name the mechanic, which later chapters reuse with new keys. Titles and stories are original
+ * working names, still to be checked against trademarks before the site is published.
+ */
+export const GAMES: Record<GameId, { title: string; story: string }> = {
+  'finger-match': { title: 'Finger Match', story: 'Press each letter with the finger it names.' },
+  'word-train': {
+    title: 'Block Mine',
+    story: 'Help the mole miner build a house. Each word digs a block, and a slip knocks one off.',
+  },
+  'word-drops': {
+    title: 'Backyard Balloons',
+    story: "Balloons drift down over the badger family's garden. Type a balloon's word before it lands.",
+  },
+  'code-lock': { title: 'Code Lock', story: 'Open 10 locks by typing each code. A slip starts that code again.' },
+  'pick-a-path': {
+    title: 'Rooftop Swing',
+    story: 'The gibbon courier needs a sky-hook. Type one of the words to swing that way.',
+  },
+  'memory-flash': {
+    title: 'Sprite Spotter',
+    story: 'A weather sprite shows its word, then hides. Type it from memory. A slip brings it back briefly.',
+  },
+  'pace-race': {
+    title: 'Jump Run',
+    story: 'The kangaroo courier races three pacers across the islands. Type to hop ahead of them.',
+  },
+  'careful-climb': {
+    title: 'Careful Climb',
+    story: 'Climb line by line. Each line gives you 3 hearts, and a slip costs one.',
+  },
+};
+
+/** Every chapter's four games run in this order. */
+export const ROLES = ['Meet', 'Practice', 'Play', 'Master'] as const;
+export const MASTER = ROLES.length - 1;
+
+export interface Chapter {
+  number: number;
   title: string;
+  /** The keys the chapter adds, one group for each round of its first game. */
+  keyGroups: string[];
+  games: [GameId, GameId, GameId, GameId];
+}
+
+export const CHAPTERS: Chapter[] = [
+  {
+    number: 1,
+    title: 'Home row',
+    keyGroups: ['fj', 'dk', 'sl', 'a;', 'gh '],
+    games: ['finger-match', 'word-train', 'word-drops', 'code-lock'],
+  },
+  {
+    number: 2,
+    title: 'Top row',
+    keyGroups: ['ei', 'ru', 'ty', 'wo', 'qp'],
+    games: ['pick-a-path', 'memory-flash', 'pace-race', 'careful-climb'],
+  },
+];
+
+export interface Round {
+  id: string;
+  chapter: number;
+  /** Which of the chapter's four games, from 0. */
+  slot: number;
+  game: GameId;
+  /** From 0; later levels are harder. */
+  level: number;
+  /** Every key taught by the end of this round. */
+  keys: string;
+  /** The keys this round's content draws on most. */
+  focus: string;
+}
+
+function roundsOf(chapter: Chapter, index: number): Round[] {
+  const before = CHAPTERS.slice(0, index)
+    .flatMap((earlier) => earlier.keyGroups)
+    .join('');
+  const own = chapter.keyGroups.join('');
+  return chapter.games.flatMap((game, slot) => {
+    // The first game introduces one key group a round; the others mix the whole chapter.
+    const levels = slot === 0 ? chapter.keyGroups.length : 3;
+    return Array.from({ length: levels }, (_, level) => ({
+      id: `c${chapter.number}-${game}-${level + 1}`,
+      chapter: chapter.number,
+      slot,
+      game,
+      level,
+      keys: before + (slot === 0 ? chapter.keyGroups.slice(0, level + 1).join('') : own),
+      focus: slot === 0 ? chapter.keyGroups[level]! : own,
+    }));
+  });
+}
+
+/** In path order. */
+export const ROUNDS: Round[] = CHAPTERS.flatMap(roundsOf);
+
+export function findRound(id: string): Round | undefined {
+  return ROUNDS.find((round) => round.id === id);
+}
+
+export const roundsFor = (chapter: number, slot: number) =>
+  ROUNDS.filter((round) => round.chapter === chapter && round.slot === slot);
+
+/** A fixed text everyone types: the only kind of run that can rank. */
+export interface Trial {
+  id: string;
   passages: { id: string; text: string }[];
 }
 
-export const LESSONS: Lesson[] = [
-  {
-    id: 'home-row',
-    title: 'Home row',
-    passages: [
-      { id: 'home-row-1', text: 'sad lad; a flask; dad asks' },
-      { id: 'home-row-2', text: 'all fall; a lass had a salad' },
-    ],
-  },
-  {
-    id: 'top-row',
-    title: 'Top row',
-    passages: [
-      { id: 'top-row-1', text: 'we tried to type a pretty poem' },
-      { id: 'top-row-2', text: 'our red kite flew up high today' },
-    ],
-  },
-  {
-    id: 'bottom-row',
-    title: 'Bottom row',
-    passages: [
-      { id: 'bottom-row-1', text: 'ben can mix a zinc van box' },
-      { id: 'bottom-row-2', text: 'seven calm cubs move in a cave' },
-    ],
-  },
-  {
-    id: 'sentences',
-    title: 'Sentences',
-    passages: [
-      { id: 'sentences-1', text: 'The quick brown fox jumps over the lazy dog.' },
-      { id: 'sentences-2', text: 'Frogs sing by the pond when the sun goes down.' },
-    ],
-  },
-];
+/** Empty until the Speed Trial is built, so no run ranks. The leaderboard tests add their own. */
+export const TRIALS: Trial[] = [];
+
+export function findTrial(id: string): Trial | undefined {
+  return TRIALS.find((trial) => trial.id === id);
+}
 
 export type Period = 'day' | 'week';
 
@@ -52,39 +138,38 @@ export interface Goal {
   title: string;
   period: Period;
   target: number;
-  /** Lowest accuracy, from 0 to 1, a run needs to count. */
-  minAccuracy: number;
 }
 
 export const GOALS: Goal[] = [
-  { id: 'daily-3-runs', title: 'Finish 3 lessons today', period: 'day', target: 3, minAccuracy: 0 },
-  { id: 'daily-careful', title: 'Finish 1 lesson today with 95% accuracy', period: 'day', target: 1, minAccuracy: 0.95 },
-  { id: 'weekly-10-runs', title: 'Finish 10 lessons this week', period: 'week', target: 10, minAccuracy: 0 },
+  { id: 'daily-rounds', title: 'Win a star in 3 rounds today', period: 'day', target: 3 },
+  { id: 'weekly-days', title: 'Practice on 3 days this week', period: 'week', target: 3 },
 ];
 
+/** A round earns a star from this accuracy; the later entries earn more. */
+export const STAR_ACCURACY = [0.8, 0.9, 0.97];
+
+export const BADGE_FAMILIES = ['Path', 'Skill', 'Habit', 'Explorer'] as const;
+
+export const BADGES = [
+  { id: 'first-star', family: 'Path', title: 'First star' },
+  { id: 'home-row-master', family: 'Path', title: 'Home row mastered' },
+  { id: 'top-row-master', family: 'Path', title: 'Top row mastered' },
+  { id: 'clean-round', family: 'Skill', title: 'A round with no mistakes' },
+  { id: 'gold-master', family: 'Skill', title: '3 stars on a chapter’s last game' },
+  { id: 'every-balloon', family: 'Skill', title: 'Caught every balloon' },
+  { id: 'fastest-pacer', family: 'Skill', title: 'Beat the fastest pacer' },
+  { id: 'daily-goal', family: 'Habit', title: 'Met a daily goal' },
+  { id: 'weekly-goal', family: 'Habit', title: 'Practiced 3 days in one week' },
+  { id: 'rounds-25', family: 'Habit', title: '25 rounds finished' },
+  { id: 'four-games', family: 'Explorer', title: 'Played 4 games' },
+  { id: 'eight-games', family: 'Explorer', title: 'Played 8 games' },
+  { id: 'came-back', family: 'Explorer', title: 'Came back to a round on another day' },
+] as const satisfies { id: string; family: (typeof BADGE_FAMILIES)[number]; title: string }[];
+
+export type BadgeId = (typeof BADGES)[number]['id'];
+
 /**
- * The leaderboards a ranked run counts on: one for all time, one per week and one per lesson can be
+ * The leaderboards a ranked run counts on: one for all time, one per week and one per trial can be
  * combined. Each extra kind costs more database writes per run.
  */
 export const BOARD_KINDS: ('all-time' | 'week' | 'lesson')[] = ['all-time'];
-
-export interface Stats {
-  runs: number;
-  lessonsCompleted: number;
-  bestWpm: number;
-  bestAccuracy: number;
-}
-
-export const ACHIEVEMENTS: { id: string; title: string; earned: (stats: Stats) => boolean }[] = [
-  { id: 'first-run', title: 'First lesson finished', earned: (s) => s.runs >= 1 },
-  { id: 'three-lessons', title: 'Passed 3 different lessons', earned: (s) => s.lessonsCompleted >= 3 },
-  { id: 'no-mistakes', title: 'A lesson with no mistakes', earned: (s) => s.bestAccuracy >= 1 },
-  { id: 'twenty-wpm', title: '20 words a minute', earned: (s) => s.bestWpm >= 20 },
-];
-
-/** A lesson counts as completed from this accuracy; the later entries earn more stars. */
-export const STAR_ACCURACY = [0.8, 0.9, 0.97];
-
-export function findLesson(lessonId: string): Lesson | undefined {
-  return LESSONS.find((lesson) => lesson.id === lessonId);
-}

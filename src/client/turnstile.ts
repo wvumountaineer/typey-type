@@ -13,7 +13,7 @@ declare global {
 
 let script: Promise<Turnstile> | null = null;
 
-/** Loaded only for the moments that need a bot check: creating or restoring a player, and starting a lesson. */
+/** Loaded only for the moments that need a bot check: creating or restoring a player. */
 function load(): Promise<Turnstile> {
   script ??= new Promise<Turnstile>((resolve, reject) => {
     const element = document.createElement('script');

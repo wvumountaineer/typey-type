@@ -1,26 +1,29 @@
 import type { Progress } from '../shared/api';
-import { starsFor } from '../shared/awards';
-import { replay } from '../shared/typing';
-import { findLesson } from '../shared/definitions';
+import { findRound } from '../shared/definitions';
+import { replayRound } from '../shared/games';
 import { call } from './api';
 import { loadProfile, saveProfile, type PendingRun, type Profile } from './store';
 
 /** Bounds what a long outage can pile up in the browser; the oldest runs go first. */
 const MAX_PENDING = 30;
 
-function withLocalResult(progress: Progress, run: PendingRun): Progress {
-  const passage = findLesson(run.lessonId)?.passages.find((candidate) => candidate.id === run.passageId);
-  const result = passage && replay(passage.text, run.keystrokes);
+/** What the server will most likely record, so stars and locks move before it answers. */
+export function withLocalResult(progress: Progress, run: PendingRun): Progress {
+  const round = findRound(run.roundId);
+  const result = round && replayRound(round, run.seed, run.keystrokes);
   if (!result) return progress;
-  const before = progress.lessons.find((lesson) => lesson.lessonId === run.lessonId);
-  const stars = Math.max(before?.stars ?? 0, starsFor(result.accuracy));
-  const lesson = {
-    lessonId: run.lessonId,
+  const before = progress.rounds.find((entry) => entry.roundId === run.roundId);
+  const done = {
+    roundId: run.roundId,
     bestScore: Math.max(before?.bestScore ?? 0, result.score),
-    stars,
-    completed: stars > 0,
+    stars: Math.max(before?.stars ?? 0, result.stars),
   };
-  return { ...progress, lessons: [...progress.lessons.filter((other) => other !== before), lesson] };
+  const today = progress.days.find((entry) => entry.day === run.day);
+  const days =
+    result.stars === 0
+      ? progress.days
+      : [...progress.days.filter((entry) => entry !== today), { day: run.day, rounds: (today?.rounds ?? 0) + 1 }];
+  return { ...progress, rounds: [...progress.rounds.filter((other) => other !== before), done], days };
 }
 
 /** Records a finished run in this browser before anything is sent, so a closed tab loses nothing. */
@@ -35,7 +38,7 @@ export function keepRun(run: PendingRun): void {
 }
 
 /**
- * Changes one waiting run in the copy as it is now, not as it was before a request: another lesson may
+ * Changes one waiting run in the copy as it is now, not as it was before a request: another round may
  * have finished meanwhile, or another player may have signed in, in which case the run is gone.
  */
 function update(run: PendingRun, change: (rest: PendingRun[], profile: Profile) => Profile): void {
@@ -57,7 +60,7 @@ async function send(run: PendingRun): Promise<'sent' | 'waiting' | 'signed-out'>
 
   let runId = run.runId;
   if (!runId) {
-    const issued = await call<{ runId: string }>('/runs', { lessonId: run.lessonId, passageId: run.passageId });
+    const issued = await call<{ runId: string }>('/runs', { roundId: run.roundId, seed: run.seed });
     if (issued.kind === 'unavailable') return 'waiting';
     if (issued.kind === 'refused') return refused(issued.status);
     runId = issued.data.runId;
@@ -65,6 +68,7 @@ async function send(run: PendingRun): Promise<'sent' | 'waiting' | 'signed-out'>
   }
   const finished = await call<{ progress: Progress }>(`/runs/${runId}/finish`, {
     keystrokes: run.keystrokes,
+    day: run.day,
     token: run.token,
   });
   if (finished.kind === 'unavailable') return 'waiting';

@@ -71,7 +71,7 @@ describe('restoring with a save code', () => {
 
 describe('without a player', () => {
   it.each(['/me', '/runs'])('refuses %s', async (path) => {
-    const answer = await api(path, path === '/runs' ? { body: { lessonId: 'home-row' } } : {});
+    const answer = await api(path, path === '/runs' ? { body: { roundId: 'c1-finger-match-1' } } : {});
     expect(answer.status).toBe(401);
   });
 

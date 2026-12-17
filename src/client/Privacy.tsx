@@ -30,9 +30,9 @@ export function Privacy({ onBack }: { onBack: () => void }) {
           The best score of each player on the world leaderboard. Anyone can see the made-up player name and that score.
         </li>
         <li>A five-word save code, stored by us only in a scrambled form.</li>
-        <li>Lessons played, scores, stars, goals and badges, and when they happened.</li>
+        <li>Games played, scores, stars, goals and badges, when they happened and the date where you played.</li>
         <li>
-          The keys pressed during a lesson and their timing, to work out speed and accuracy and to check that a person
+          The keys pressed during a game and their timing, to work out speed and accuracy and to check that a person
           typed them. These are deleted after {KEYSTROKE_DAYS} days.
         </li>
       </ul>
@@ -54,9 +54,9 @@ export function Privacy({ onBack }: { onBack: () => void }) {
       <h2>Services we rely on</h2>
       <p>
         Cloudflare hosts the game. It handles your internet (IP) address to deliver pages and to limit how often one
-        address can guess save codes, send lessons or read the leaderboard; we do not store or log it. When a player is
-        created or restored, and when a lesson starts, Cloudflare Turnstile checks that a person, not a program, is
-        asking, using information from the browser.
+        address can guess save codes, send games or read the leaderboard; we do not store or log it. When a player is
+        created or restored, Cloudflare Turnstile checks that a person, not a program, is asking, using information from
+        the browser.
       </p>
 
       <h2>How long we keep it</h2>
