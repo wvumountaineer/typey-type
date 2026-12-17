@@ -5,6 +5,8 @@ export default defineConfig(async () => {
   const migrations = await readD1Migrations('./migrations');
   return {
     test: {
+      // The api tests start a Worker and the content tests deal thousands of rounds; 5 s fails on a busy machine.
+      testTimeout: 30_000,
       projects: [
         { test: { name: 'unit', include: ['test/unit/**/*.test.ts'] } },
         {
