@@ -152,7 +152,7 @@ async function playCodeLock(page: Page) {
   const won = page.getByRole('heading', { name: 'Round won' });
   for (let lock = 1; lock <= 10; lock++) {
     await page.keyboard.type((await page.getByTestId('target').getAttribute('aria-label'))!);
-    await expect(won.or(page.getByRole('img', { name: `${lock} of 10 locks open` }))).toBeVisible();
+    await expect(won.or(page.getByText(`${lock} of 10 locks open`, { exact: true }))).toBeVisible();
   }
   await expect(won).toBeVisible();
 }
