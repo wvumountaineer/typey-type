@@ -23,6 +23,13 @@ skip test. Chapters, rounds, goals and badges are listed in `src/shared/definiti
 `src/shared/path.ts`, and each game's rules in `src/shared/games/`. The browser and the server run the same rules: a
 round is its content, a seed and the keys pressed, and the server replays them before awarding anything.
 
+Every game shows a five-row US QWERTY keyboard under the play area, with gloved hands that rest on the home row.
+Before each key the right finger glides there and glows in its colour, a line below names it in words, and a wrong
+key flashes red for a third of a second. A game's definition names its keyboard world (`world` in
+`src/shared/definitions.ts`); the worlds' materials and colours are in `src/client/keyboard/worlds.ts`, the finger
+chart and hand shapes in `src/client/keyboard/layout.ts`, and the art settings (finger colours, key colour,
+dimming, letter case, hand opacity) in `SETTINGS`. Fonts and other outside code are listed in `THIRD_PARTY.md`.
+
 ## Leaderboard
 
 Game rounds never rank. Ranked runs are for a speed trial that is not built yet: `TRIALS` in

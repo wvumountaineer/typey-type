@@ -20,6 +20,9 @@ import { MAX_KEYSTROKES, type Keystroke } from '../shared/typing';
 import { call } from './api';
 import { notePlay } from './breaks';
 import { Board, NewKeys } from './games/Board';
+import { FLASH_MS, Keyboard } from './keyboard/Keyboard';
+import { keyOf } from './keyboard/layout';
+import { nextCharacter } from './keyboard/target';
 import { Stars } from './Stars';
 import type { PendingRun } from './store';
 import { sync } from './sync';
@@ -52,6 +55,7 @@ export function Play({
   const [now, setNow] = useState(0);
   const [result, setResult] = useState<{ outcome: Outcome; state: Tally } | null>(null);
   const [saved, setSaved] = useState<boolean | null>(null);
+  const [wrongKey, setWrongKey] = useState<string | null>(null);
   const request = useRef<Promise<Issued> | null>(null);
   const game = GAMES[round.game];
 
@@ -78,6 +82,13 @@ export function Play({
     let committed: Tally | null = null;
     let started = 0;
     let frame = 0;
+    let flashTimer: ReturnType<typeof setTimeout> | undefined;
+
+    function flash(key: string) {
+      clearTimeout(flashTimer);
+      setWrongKey(key);
+      flashTimer = setTimeout(() => setWrongKey(null), FLASH_MS);
+    }
 
     function end(final: Tally) {
       cancelAnimationFrame(frame);
@@ -118,7 +129,10 @@ export function Play({
       const at = Math.max(0, Math.round(event.timeStamp - started));
       log.push([event.key, at]);
       notePlay();
+      const before = committed;
       committed = pressKey(round, committed, event.key, at);
+      const slip = keyOf(event.key);
+      if (committed.wrong > before.wrong && slip) flash(slip);
       if (committed.done) return end(committed);
       // Too long to send: back to the ready screen.
       if (log.length >= MAX_KEYSTROKES) {
@@ -134,6 +148,7 @@ export function Play({
     window.addEventListener('keydown', onKeyDown);
     return () => {
       cancelAnimationFrame(frame);
+      clearTimeout(flashTimer);
       window.removeEventListener('keydown', onKeyDown);
     };
     // The log lives in this effect, so it must not restart while a round is being played.
@@ -156,12 +171,19 @@ export function Play({
           <p>{game.story}</p>
           {round.slot === 0 && <NewKeys keys={round.focus} />}
           <p className="prompt">Press the space bar to start.</p>
+          <Keyboard world={game.world} taught={round.keys} next={READY_KEY} wrongKey={null} />
           <button onClick={onLeave}>All games</button>
         </section>
       )}
       {state && !result && (
         <>
           <Board round={round} state={state} at={now} />
+          <Keyboard
+            world={game.world}
+            taught={round.keys}
+            next={nextCharacter(round, state, now)}
+            wrongKey={wrongKey}
+          />
           <button onClick={onLeave}>All games</button>
         </>
       )}

@@ -103,6 +103,47 @@ test('a round played while the server is unreachable is saved once it is back', 
   await expect(badge(fresh, 'First star')).toContainText('Earned');
 });
 
+// Chart for the keys Finger Match's first round asks for, typed here and not read from the app.
+const FINGER = { f: 'left pointer finger', j: 'right pointer finger' } as const;
+
+test('Finger Match shows the next key and finger, and a wrong key counts as a mistake', async ({ page }) => {
+  await createPlayer(page);
+  await page.getByRole('button', { name: 'Play Finger Match' }).click();
+  const line = page.getByTestId('finger-line');
+  await expect(line).toHaveText('Press the space bar with your right thumb.');
+  await expect(page.locator('g[data-key=" "][data-target]')).toHaveCount(1);
+  await page.keyboard.press('Space');
+
+  const shown = async () => (await page.getByTestId('target').getAttribute('aria-label')) as keyof typeof FINGER;
+  let moved = false;
+  let key = await shown();
+  for (let typed = 0; typed < 6; typed++) {
+    await expect(line).toHaveText(`Press ${key} with your ${FINGER[key]}.`);
+    await expect(page.locator('g[data-key][data-target]')).toHaveAttribute('data-key', key);
+    await page.keyboard.type(key);
+    await expect(page.locator(`progress[value="${typed + 1}"]`)).toBeVisible();
+    const next = await shown();
+    moved ||= next !== key;
+    key = next;
+  }
+  expect(moved).toBe(true);
+
+  await page.keyboard.press('q');
+  const slip = page.locator('g[data-key="q"][data-wrong]');
+  await expect(slip).toHaveCount(1);
+  // The flash lasts a third of a second.
+  await expect(slip).toHaveCount(0, { timeout: 1500 });
+  await expect(line).toHaveText(`Press ${key} with your ${FINGER[key]}.`);
+
+  const won = page.getByRole('heading', { name: 'Round won' });
+  for (let typed = 6; !(await won.isVisible()); typed++) {
+    await page.keyboard.type((await page.getByTestId('target').getAttribute('aria-label'))!);
+    await expect(won.or(page.locator(`progress[value="${typed + 1}"]`))).toBeVisible();
+  }
+  // 20 right keys and 1 wrong one.
+  await expect(page.getByText('Accuracy').locator('..')).toContainText('95%');
+});
+
 test('the break prompt after 20 minutes leaves the games playable', async ({ page }) => {
   await createPlayer(page);
   await page.evaluate(() =>

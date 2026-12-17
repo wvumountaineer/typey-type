@@ -15,35 +15,65 @@ export type GameId =
   | 'careful-climb';
 
 /**
- * Ids name the mechanic, which later chapters reuse with new keys. Titles and stories are original
- * working names, still to be checked against trademarks before the site is published.
+ * How a game's keyboard is dressed. Plain is Typey Type's own look, for the home screen, the path, menus and the
+ * Speed Trial, and for any game whose world was not chosen.
  */
-export const GAMES: Record<GameId, { title: string; story: string }> = {
-  'finger-match': { title: 'Finger Match', story: 'Press each letter with the finger it names.' },
+export type WorldId =
+  | 'plain'
+  | 'sprites'
+  | 'swing'
+  | 'jump'
+  | 'mine'
+  | 'balloons'
+  | 'shack'
+  | 'toys'
+  | 'detective';
+
+/**
+ * Ids name the mechanic, which later chapters reuse with new keys. Titles and stories are original
+ * working names, still to be checked against trademarks before the site is published. A game's world is the
+ * keyboard dress its art plan chose for it; it need not match the game's title yet, because scene art comes later.
+ */
+export const GAMES: Record<GameId, { title: string; story: string; world: WorldId }> = {
+  'finger-match': {
+    title: 'Finger Match',
+    story: 'Press each letter with the finger it names.',
+    world: 'sprites',
+  },
   'word-train': {
     title: 'Block Mine',
     story: 'Help the mole miner build a house. Each word digs a block, and a slip knocks one off.',
+    world: 'mine',
   },
   'word-drops': {
     title: 'Backyard Balloons',
     story: "Balloons drift down over the badger family's garden. Type a balloon's word before it lands.",
+    world: 'balloons',
   },
-  'code-lock': { title: 'Code Lock', story: 'Open 10 locks by typing each code. A slip starts that code again.' },
+  'code-lock': {
+    title: 'Code Lock',
+    story: 'Open 10 locks by typing each code. A slip starts that code again.',
+    world: 'detective',
+  },
   'pick-a-path': {
     title: 'Rooftop Swing',
     story: 'The gibbon courier needs a sky-hook. Type one of the words to swing that way.',
+    world: 'swing',
   },
   'memory-flash': {
     title: 'Sprite Spotter',
     story: 'A weather sprite shows its word, then hides. Type it from memory. A slip brings it back briefly.',
+    world: 'shack',
   },
   'pace-race': {
     title: 'Jump Run',
     story: 'The kangaroo courier races three pacers across the islands. Type to hop ahead of them.',
+    world: 'toys',
   },
   'careful-climb': {
     title: 'Careful Climb',
     story: 'Climb line by line. Each line gives you 3 hearts, and a slip costs one.',
+    world: 'jump',
   },
 };
 

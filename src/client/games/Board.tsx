@@ -7,21 +7,8 @@ import { visible, type MemoryFlash } from '../../shared/games/memory-flash';
 import { paceAt, PACERS, type PaceRace } from '../../shared/games/pace-race';
 import type { PickAPath } from '../../shared/games/pick-a-path';
 import { caught, falling, spawnedAt, type WordDrops } from '../../shared/games/word-drops';
+import { fingerFor } from '../keyboard/layout';
 import { BLOCKS_TO_BUILD, currentWord, type WordTrain } from '../../shared/games/word-train';
-
-const FINGERS: [keys: string, finger: string][] = [
-  ['a;qpz/', 'little'],
-  ['slwox.', 'ring'],
-  ['dkeic,', 'middle'],
-  ['fjrtyughvbnm', 'pointer'],
-];
-const LEFT = 'qwertasdfgzxcvb';
-
-export function fingerFor(key: string): string {
-  if (key === ' ') return 'either thumb';
-  const finger = FINGERS.find(([keys]) => keys.includes(key))![1];
-  return `your ${LEFT.includes(key) ? 'left' : 'right'} ${finger} finger`;
-}
 
 const keyName = (key: string) => (key === ' ' ? 'space' : key);
 

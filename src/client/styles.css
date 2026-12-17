@@ -1,3 +1,11 @@
+@font-face {
+  font-family: 'Andika';
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  src: url('./fonts/andika-latin-700.woff2') format('woff2');
+}
+
 :root {
   color-scheme: light dark;
   --bg: light-dark(#f7f8fc, #12141c);
@@ -93,7 +101,11 @@ kbd { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 1.2rem; 
 .typed .done { color: var(--done); }
 .typed .next { background: var(--accent); color: var(--on-accent); border-radius: 0.15rem; }
 .centered { text-align: center; }
-.play progress + button, .play .hooks + button, .play .sky + button, .play .passage + button, .play .muted + button { margin-top: 1rem; }
+.play .keyboard + button { margin-top: 1rem; }
+.keyboard { margin: 1rem 0 0; }
+.keyboard svg { display: block; border-radius: 0.75rem; }
+.finger-line { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.5rem; font-size: 1.1rem; font-weight: 600; min-height: 1.6rem; }
+.finger-line i { width: 0.9rem; height: 0.9rem; border-radius: 50%; border: 2px solid var(--text); flex: none; }
 .big-key { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 5rem; font-weight: 700; text-align: center; margin: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 0.75rem; }
 .blocks { display: grid; grid-template-columns: repeat(12, 1fr); gap: 0.3rem; }
 .blocks span { height: 2rem; border: 1px solid var(--line); border-radius: 0.3rem; }
