@@ -66,7 +66,7 @@ describe('what a round asks a child to type', () => {
   // child must never be shown in a lock code, found by counting codes from 100,000 seeds of each round.
   it('never deals a code that spells something unkind', () => {
     const unkind =
-      /ass|fag|cum|nig|vag|xxx|cunt|nazi|coon|cock|jizz|spic|kike|dick|twat|dyke|porn|bum|shit|fuck|piss|crap|slut|tits|boob|butt|damn|bitch|rape|homo/;
+      /ass|fag|cum|nig|vag|xxx|cunt|nazi|coon|cock|jizz|spic|kike|dick|twat|dyke|porn|bum|shit|fuck|piss|crap|slut|tits|boob|butt|damn|bitch|rape|homo|mong|wank|knob|arse|muff/;
     const ids = [1, 3].flatMap((chapter) => [1, 2, 3].map((level) => `c${chapter}-code-lock-${level}`));
     const seeds = Array.from({ length: 30_000 }, (_, seed) => seed);
     const codes = ids.flatMap((id) => seeds.flatMap((seed) => contents(id, seed)));

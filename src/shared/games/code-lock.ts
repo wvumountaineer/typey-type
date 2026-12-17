@@ -13,7 +13,7 @@ const UNKIND = [
   'ass', 'fag', 'kkk', 'tit', 'sex', 'fuk', 'fuc', 'poo', 'pee', 'wee', 'die', 'pis', 'hoe', 'gay',
   'cum', 'nig', 'vag', 'xxx', 'dik', 'cox',
   'cunt', 'nazi', 'coon', 'cock', 'jizz', 'spic', 'kike', 'dick', 'twat', 'dyke', 'porn', 'bum', 'shit', 'fuck',
-  'piss', 'crap', 'slut', 'tits', 'boob', 'butt', 'damn', 'bitch', 'rape', 'homo', 'fart', 'poop', 'pimp',
+  'mong', 'wank', 'knob', 'arse', 'muff', 'piss', 'crap', 'slut', 'tits', 'boob', 'butt', 'damn', 'bitch', 'rape', 'homo', 'fart', 'poop', 'pimp',
 ];
 
 function code(random: Random, letters: string[], length: number): string {
