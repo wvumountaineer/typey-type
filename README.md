@@ -35,6 +35,8 @@ stands (`Stage` in `src/client/art/Stage.tsx`). A world's scene is registered in
 keeps the plain board. The 14 characters (`src/client/art/characters.ts`, drawn with the helpers in `ink.ts`), and the
 `Word`, `Glow`, `Cloud` and `Heart` pieces (`parts.tsx`) are hand-written SVG with no outside pictures. Their motion
 is one small bob that stops under reduced motion, and their colours do not change with the page theme.
+Scenes live in `src/client/art/scenes/`. Tunnel Train's (`mine.tsx`) replaces the row of 12 blocks: four carts of three
+slots fill as blocks are dug, and the word to type stays text below it.
 
 ## Leaderboard
 

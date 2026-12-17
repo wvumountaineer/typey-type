@@ -53,11 +53,9 @@ function FingerBoard({ state }: { state: FingerMatch }) {
 function BlockBoard({ state }: { state: WordTrain }) {
   return (
     <>
-      <div className="blocks" role="img" aria-label={`${state.blocks} of ${BLOCKS_TO_BUILD} blocks`}>
-        {Array.from({ length: BLOCKS_TO_BUILD }, (_, index) => (
-          <span key={index} className={index < state.blocks ? 'filled' : undefined} />
-        ))}
-      </div>
+      <p className="sr-only">
+        {state.blocks} of {BLOCKS_TO_BUILD} blocks
+      </p>
       <p className="passage centered">
         <Typed text={currentWord(state)} at={state.typed} />
       </p>

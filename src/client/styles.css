@@ -113,9 +113,6 @@ kbd { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 1.2rem; 
 .finger-line { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.5rem; font-size: 1.1rem; font-weight: 600; min-height: 1.6rem; }
 .finger-line i { width: 0.9rem; height: 0.9rem; border-radius: 50%; border: 2px solid var(--text); flex: none; }
 .big-key { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 5rem; font-weight: 700; text-align: center; margin: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 0.75rem; }
-.blocks { display: grid; grid-template-columns: repeat(12, 1fr); gap: 0.3rem; }
-.blocks span { height: 2rem; border: 1px solid var(--line); border-radius: 0.3rem; }
-.blocks span.filled { background: var(--accent); border-color: var(--accent); }
 .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .race { list-style: none; padding: 0; display: grid; gap: 0.35rem; }
 .race li { display: grid; grid-template-columns: 7rem 1fr; gap: 0.75rem; align-items: center; }
