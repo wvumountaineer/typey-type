@@ -172,7 +172,7 @@ export function Play({
       {!state && (
         <section className="ready">
           <p>{game.story}</p>
-          {round.slot === 0 && <NewKeys keys={round.focus} />}
+          {round.slot === 0 && <NewKeys keys={round.focus} label={round.chapter >= 5 ? 'Keys to practise' : 'New keys'} />}
           <p className="prompt">Press the space bar to start.</p>
           <Keyboard world={game.world} taught={round.keys} next={READY_KEY} wrongKey={null} />
           <button onClick={onLeave}>All games</button>

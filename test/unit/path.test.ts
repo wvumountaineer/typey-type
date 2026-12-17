@@ -110,4 +110,22 @@ describe('the path', () => {
     expect(isTrialOpen(mastered(2), trial)).toBe(false);
     expect(isTrialOpen(mastered(3), trial)).toBe(true);
   });
+
+  // Chapter 5 opens on chapter 4 mastered and chapter 6 on chapter 5, each by its last game at 2 stars.
+  it('opens chapter 5 once chapter 4 is mastered and chapter 6 once chapter 5 is', () => {
+    const four = won(2, ...rounds('c4-careful-climb', 3));
+    const five = won(2, ...rounds('c5-code-lock', 3));
+
+    expect([isChapterOpen(mastered(3), 5), isChapterOpen(four, 5), isChapterOpen(four, 6)]).toEqual([false, true, false]);
+    expect(openGames(four, 5)).toEqual([0]);
+    expect(isChapterOpen(five, 6)).toBe(true);
+    expect(nextRound(four, 5, 0).id).toBe('c5-finger-match-1');
+    expect(nextRound(five, 6, 0).id).toBe('c6-pick-a-path-1');
+  });
+
+  it('lets a passed skip test in chapter 6 master all six chapters', () => {
+    const done = won(2, ...rounds('c6-careful-climb', 3));
+
+    expect([1, 2, 3, 4, 5, 6].map((chapter) => isMastered(done, chapter))).toEqual(Array(6).fill(true));
+  });
 });

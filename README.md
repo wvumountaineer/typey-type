@@ -17,15 +17,19 @@ connection. To run the nightly clean-up by hand: `curl http://localhost:8787/cdn
 
 ## The game
 
-Four chapters, the home row, the top row, the bottom row, then capitals and marks, have four mini-games each. Eight
-games are shared: odd chapters play Sky Spotter, Tunnel Train, Backyard Balloons and City Detective, even chapters Rooftop
-Swing, Noodle Reef, Toy Dash and Jump Run, each with the keys and content of its chapter. A star (80%
-accuracy) opens the next game; a chapter opens once the one before has a star on every game and 2 stars on its last,
-or by passing its last game as a skip test. Chapters, rounds, goals, badges and the Speed Trial are listed in
-`src/shared/definitions.ts`, the order of play in `src/shared/path.ts`, and each game's rules in `src/shared/games/`.
-The browser and the server run the same rules: a round is its content, a seed and the keys pressed, and the server
-replays them before awarding anything. Words and sentences are in `src/shared/games/words.ts`; a word added there
-must need a key of the chapter it is for, or it changes what earlier chapters deal.
+Six chapters, the home row, the top row, the bottom row, capitals and marks, whole words, then sentences and flow,
+have four mini-games each. Eight games are shared: odd chapters play Sky Spotter, Tunnel Train, Backyard Balloons and
+City Detective, even chapters Rooftop Swing, Noodle Reef, Toy Dash and Jump Run, each with the keys and content of its
+chapter. A star (80% accuracy) opens the next game; a chapter opens once the one before has a star on every game and
+2 stars on its last, or by passing its last game as a skip test. Mastering chapter 6 earns the Touch Typist badge.
+Chapters, rounds, goals, badges and the Speed Trial are listed in `src/shared/definitions.ts`, the order of play in
+`src/shared/path.ts`, and each game's rules in `src/shared/games/`. The browser and the server run the same rules: a
+round is its content, a seed and the keys pressed, and the server replays them before awarding anything. Words and
+sentences for chapters 1 to 4 are in `src/shared/games/words.ts`; a word added there must need a key of the chapter it
+is for, or it changes what earlier chapters deal. Chapters 5 and 6 draw from their own lists in
+`src/shared/games/whole-words.ts`: chapter 5 deals whole words (Code Lock opens with words), and chapter 6 deals short
+sentences, with whole sentences in Toy Dash and Jump Run. They teach no new key, so their "keys to practise" are the
+most common letters (chapter 5) and the marks that join words into sentences (chapter 6).
 
 The Speed Trial opens once chapter 3 is mastered. It is the only ranked mode, and it needs a saved player: everyone
 types one of the lowercase passages in `TRIALS`, which the server picks. It counts for no goal or round.

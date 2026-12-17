@@ -1,4 +1,5 @@
-import { FRESH, hit, miss, pick, type Game, type Random, type Tally } from './core';
+import { FRESH, hit, miss, pick, shuffle, type Game, type Random, type Tally } from './core';
+import { WHOLE_WORDS } from './whole-words';
 
 export interface CodeLock extends Tally {
   codes: string[];
@@ -25,6 +26,12 @@ function code(random: Random, letters: string[], length: number): string {
 
 export const codeLock: Game<CodeLock> = {
   start(round, random) {
+    if (round.chapter === 5) {
+      // Whole words are what this chapter is for, so its locks open with words, one length for the round.
+      const length = LENGTH[round.level]! + 1;
+      const codes = shuffle(random, WHOLE_WORDS.filter((word) => word.length === length)).slice(0, LOCKS);
+      return { ...FRESH, codes, index: 0, typed: 0 };
+    }
     const letters = [...round.keys].filter((key) => key !== ' ');
     // In later chapters most characters come from the keys the chapter adds.
     const fresh = letters.filter((key) => round.focus.includes(key));

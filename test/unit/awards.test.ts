@@ -99,6 +99,16 @@ describe('badges', () => {
     expect(earnedBadges({ ...nothing, trialRun: true })).toEqual(['speed-trial']);
   });
 
+  it('gives the path badges for chapters 5 and 6 and Touch Typist once all 6 are mastered', () => {
+    const last = (chapter: number, game: string) =>
+      Array.from({ length: 3 }, (_, i) => ({ roundId: `c${chapter}-${game}-${i + 1}`, stars: 2, bestScore: 1 }));
+    const path = (rounds: ReturnType<typeof last>) =>
+      earnedBadges({ ...nothing, rounds }).filter((id) => ['whole-words-master', 'sentences-master', 'touch-typist'].includes(id));
+
+    expect(path(last(5, 'code-lock'))).toEqual(['whole-words-master']);
+    expect(path(last(6, 'careful-climb'))).toEqual(['whole-words-master', 'sentences-master', 'touch-typist']);
+  });
+
   it('gives each speed rank from its words a minute, none below 10', () => {
     const ranks = (bestRankedWpm: number) =>
       earnedBadges({ ...nothing, bestRankedWpm }).filter((id) => id.startsWith('speed-rank'));

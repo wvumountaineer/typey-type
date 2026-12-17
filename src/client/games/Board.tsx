@@ -12,9 +12,10 @@ import { BLOCKS_TO_BUILD, currentWord, type WordTrain } from '../../shared/games
 
 const keyName = (key: string) => (key === ' ' ? 'space' : key);
 
-export function NewKeys({ keys }: { keys: string }) {
+/** Chapters 5 and 6 teach no key that is new, so their list is the keys the round leans on. */
+export function NewKeys({ keys, label = 'New keys' }: { keys: string; label?: string }) {
   return (
-    <ul className="new-keys" aria-label="New keys">
+    <ul className="new-keys" aria-label={label}>
       {[...keys].map((key) => (
         <li key={key}>
           <kbd>{keyName(key)}</kbd> with {fingerFor(key)}

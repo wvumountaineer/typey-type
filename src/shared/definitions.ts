@@ -115,6 +115,21 @@ export const CHAPTERS: Chapter[] = [
     keyGroups: ['ABCDEFGHIJKLMNOPQRSTUVWXYZ', '?', '!', "'"],
     games: ['pick-a-path', 'memory-flash', 'pace-race', 'careful-climb'],
   },
+  {
+    // No key is new here: the groups are the letters whole words lean on most, five a round, which Sky Spotter
+    // and the other games of the chapter practise inside whole words.
+    number: 5,
+    title: 'Whole words',
+    keyGroups: ['etao', 'insr', 'hdlu', 'cmwf', 'ypbg'],
+    games: ['finger-match', 'word-train', 'word-drops', 'code-lock'],
+  },
+  {
+    // The marks that join words into sentences, one group for each round of Rooftop Swing.
+    number: 6,
+    title: 'Sentences and flow',
+    keyGroups: [',', '.', "'", '?', '!'],
+    games: ['pick-a-path', 'memory-flash', 'pace-race', 'careful-climb'],
+  },
 ];
 
 export interface Round {
@@ -225,6 +240,9 @@ export const BADGES = [
   { id: 'top-row-master', family: 'Path', title: 'Top row mastered' },
   { id: 'bottom-row-master', family: 'Path', title: 'Bottom row mastered' },
   { id: 'capitals-master', family: 'Path', title: 'Capitals and marks mastered' },
+  { id: 'whole-words-master', family: 'Path', title: 'Whole words mastered' },
+  { id: 'sentences-master', family: 'Path', title: 'Sentences and flow mastered' },
+  { id: 'touch-typist', family: 'Path', title: 'Touch Typist: all 6 chapters mastered' },
   { id: 'clean-round', family: 'Skill', title: 'A round with no mistakes' },
   { id: 'speed-rank-10', family: 'Skill', title: 'Speed rank: 10 words a minute' },
   { id: 'speed-rank-16', family: 'Skill', title: 'Speed rank: 16 words a minute' },

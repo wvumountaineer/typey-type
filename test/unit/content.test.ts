@@ -5,6 +5,7 @@ import { contentOf, startRound } from '../../src/shared/games';
 import type { WordDrops } from '../../src/shared/games/word-drops';
 import { falling, spawnedAt } from '../../src/shared/games/word-drops';
 import type { PickAPath } from '../../src/shared/games/pick-a-path';
+import { CLAUSES, SENTENCES, WHOLE_WORDS } from '../../src/shared/games/whole-words';
 import { PHRASES, WORDS } from '../../src/shared/games/words';
 
 const HOME = 'asdfghjkl; ';
@@ -34,7 +35,7 @@ const TAUGHT: Record<string, string> = {
 };
 const EVERYTHING = `${LOWER}${CAPITALS}?!'`;
 /** The keys a chapter adds, which its later games lean on. */
-const NEW_IN: Record<string, string> = { c3: 'vmbncxz.,', c4: `${CAPITALS}?!'` };
+const NEW_IN: Record<string, string> = { c3: 'vmbncxz.,', c4: `${CAPITALS}?!'`, c6: ",.'?!" };
 const taughtBy = (id: string) =>
   TAUGHT[id] ??
   (id.startsWith('c1-') ? HOME : id.startsWith('c2-') ? BASE : id.startsWith('c3-') ? LOWER : EVERYTHING);
@@ -59,7 +60,7 @@ describe('what a round asks a child to type', () => {
 
   it('keeps no word or phrase that no chapter can spell', () => {
     const allowed = new Set(EVERYTHING);
-    expect([...WORDS, ...PHRASES].filter((text) => ![...text].every((key) => allowed.has(key)))).toEqual([]);
+    expect([...WORDS, ...PHRASES, ...WHOLE_WORDS, ...CLAUSES, ...SENTENCES].filter((text) => ![...text].every((key) => allowed.has(key)))).toEqual([]);
   });
 
   // The list is kept here apart from the game's own so that a word missing there shows up: whole words a
@@ -67,7 +68,7 @@ describe('what a round asks a child to type', () => {
   it('never deals a code that spells something unkind', () => {
     const unkind =
       /ass|fag|cum|nig|vag|xxx|cunt|nazi|coon|cock|jizz|spic|kike|dick|twat|dyke|porn|bum|shit|fuck|piss|crap|slut|tits|boob|butt|damn|bitch|rape|homo|mong|wank|knob|arse|muff/;
-    const ids = [1, 3].flatMap((chapter) => [1, 2, 3].map((level) => `c${chapter}-code-lock-${level}`));
+    const ids = [1, 3, 5].flatMap((chapter) => [1, 2, 3].map((level) => `c${chapter}-code-lock-${level}`));
     const seeds = Array.from({ length: 30_000 }, (_, seed) => seed);
     const codes = ids.flatMap((id) => seeds.flatMap((seed) => contents(id, seed)));
 
@@ -99,9 +100,11 @@ describe('what a round asks a child to type', () => {
     }
   });
 
-  // Chapters 3 and 4 reuse the games of chapters 1 and 2; what is new must be what they practise.
+  // Chapters 3, 4 and 6 reuse the games of chapters 1 and 2; what is new must be what they practise.
   it.each(
-    ROUNDS.filter((round) => round.chapter >= 3 && round.slot > 0 && round.game !== 'code-lock').map((round) => round.id),
+    ROUNDS.filter((round) => round.chapter >= 3 && round.chapter !== 5 && round.slot > 0 && round.game !== 'code-lock').map(
+      (round) => round.id,
+    ),
   )('asks for the chapter’s new keys in every string of %s', (id) => {
     const fresh = NEW_IN[id.slice(0, 2)]!;
     for (const seed of SEEDS) {
@@ -127,5 +130,66 @@ describe('what a round asks a child to type', () => {
     );
 
     expect(typed.filter((key) => 'vmbncxz.,'.includes(key)).length / typed.length).toBeGreaterThan(0.5);
+  });
+
+  // Chapter 5 is whole words: every word its games deal comes from the whole-word list, and Code Lock opens with words.
+  it.each(ROUNDS.filter((round) => round.chapter === 5 && round.slot > 0).map((round) => round.id))(
+    'deals only whole words in %s',
+    (id) => {
+      for (const seed of SEEDS) {
+        for (const text of contents(id, seed)) {
+          expect(WHOLE_WORDS, `seed ${seed}: "${text}"`).toContain(text);
+        }
+      }
+    },
+  );
+
+  it('gives each Code Lock round of chapter 5 10 different words of 4, 5 and 6 letters', () => {
+    for (const [level, length] of [4, 5, 6].entries()) {
+      for (const seed of SEEDS) {
+        const codes = contents(`c5-code-lock-${level + 1}`, seed);
+        expect(new Set(codes).size).toBe(10);
+        expect(codes.every((code) => code.length === length)).toBe(true);
+      }
+    }
+  });
+
+  // Chapter 6 puts sentences before a child: each starts with a capital and ends with a mark.
+  it.each(ROUNDS.filter((round) => round.chapter === 6 && round.slot > 0).map((round) => round.id))(
+    'deals sentences with a capital and an end mark in %s',
+    (id) => {
+      for (const seed of SEEDS) {
+        for (const text of contents(id, seed)) {
+          for (const sentence of id.includes('pace-race') ? text.split(/(?<=[.?!]) /) : [text]) {
+            expect(sentence, `seed ${seed}: "${text}"`).toMatch(/^[A-Z].*[.?!]$/);
+          }
+        }
+      }
+    },
+  );
+
+  // Rooftop Swing shrinks 3 hooks to share 120 units and Noodle Reef's order bubble must stay in the scene, so
+  // a clause stays short; Jump Run's lines and Toy Dash's text hold whole sentences.
+  it('keeps clauses to 14 characters and sentences to 48', () => {
+    expect(CLAUSES.filter((clause) => clause.length > 14)).toEqual([]);
+    expect(SENTENCES.filter((sentence) => sentence.length > 48)).toEqual([]);
+  });
+
+  // Memory Flash asks for 10 orders and its easiest round shows each for 3 seconds, so the shortest clauses must be enough.
+  it('offers a Memory Flash round of chapter 6 10 different clauses even at its shortest', () => {
+    for (const seed of SEEDS) {
+      const clauses = contents('c6-memory-flash-1', seed);
+      expect(new Set(clauses).size).toBe(10);
+      expect(clauses.every((clause) => clause.length <= 12)).toBe(true);
+    }
+  });
+
+  it('gives Jump Run in chapter 6 a different sentence on every line', () => {
+    for (const id of ['c6-careful-climb-1', 'c6-careful-climb-2', 'c6-careful-climb-3']) {
+      for (const seed of SEEDS) {
+        const lines = contents(id, seed);
+        expect(new Set(lines).size).toBe(lines.length);
+      }
+    }
   });
 });

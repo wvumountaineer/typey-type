@@ -1,4 +1,5 @@
 import { accuracyOf, FRESH, hit, miss, PLAY_ACCURACY, shuffle, wordsAMinute, type Game, type Tally } from './core';
+import { SENTENCES } from './whole-words';
 import { PHRASES } from './words';
 
 export interface PaceRace extends Tally {
@@ -17,7 +18,8 @@ export const beaten = (state: PaceRace) =>
 
 export const paceRace: Game<PaceRace> = {
   start(round, random) {
-    const spellable = PHRASES.filter((phrase) => [...phrase].every((key) => round.keys.includes(key)));
+    const source = round.chapter === 6 ? SENTENCES : PHRASES;
+    const spellable = source.filter((phrase) => [...phrase].every((key) => round.keys.includes(key)));
     // Prefer sentences that use what the chapter adds; chapter 2's phrases all do, so its races are as before.
     const fresh = spellable.filter((phrase) => [...phrase].some((key) => round.focus.includes(key)));
     const usable = fresh.length >= PHRASES_IN_ROUND.at(-1)! ? fresh : spellable;

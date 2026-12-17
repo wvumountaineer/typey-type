@@ -1,7 +1,8 @@
 // Intent: the approved plan's journey: a new player finishes a round, keeps stars and goal progress
 // after a reload, and opens the next game; a save code restores it in a fresh browser; play continues
 // while the API is down; a break prompt never blocks; a privacy notice is linked from home; chapters 3 and 4
-// open in turn; and the Speed Trial opens after chapter 3 and ranks accurate runs on both boards.
+// open in turn; the Speed Trial opens after chapter 3 and ranks accurate runs on both boards; and the skip test of
+// chapter 6 masters the whole path and earns Touch Typist.
 import { expect, test, type Page } from '@playwright/test';
 
 async function createPlayer(page: Page) {
@@ -235,6 +236,39 @@ test('chapters 3 and 4 open in turn and the Speed Trial ranks after chapter 3', 
       if (careless !== score) await expect(mine.getByRole('cell', { name: careless, exact: true })).toHaveCount(0);
     }).toPass({ intervals: [5000], timeout: 90_000 });
   }
+});
+
+/** Climbs each line by typing the sentence on screen, hearts and all. */
+async function playJumpRun(page: Page) {
+  await expect(page.getByText('Press the space bar to start.')).toBeVisible();
+  await page.keyboard.press('Space');
+  const won = page.getByRole('heading', { name: 'Round won' });
+  for (let line = 1; ; line++) {
+    await expect(won.or(page.getByText(`Line ${line} of`).first())).toBeVisible();
+    if (await won.isVisible()) break;
+    await page.keyboard.type((await page.getByTestId('target').getAttribute('aria-label'))!);
+  }
+}
+
+test('the skip test of chapter 6 masters every chapter and earns Touch Typist', async ({ page }) => {
+  test.setTimeout(240_000);
+  await createPlayer(page);
+  await expect(chapter(page, 5)).toContainText('Opens when Capitals and marks is mastered');
+  await expect(chapter(page, 6)).toContainText('Opens when Whole words is mastered');
+  await expect(badge(page, 'Touch Typist')).toContainText('Not yet');
+
+  await chapter(page, 6).getByRole('button', { name: 'Skip test: Jump Run' }).click();
+  await expect(page.getByText('Chapter 6: Sentences and flow.')).toBeVisible();
+  for (let round = 1; round <= 3; round++) {
+    await playJumpRun(page);
+    await expect(page.getByText('Saved.', { exact: true })).toBeVisible();
+    if (round < 3) await page.getByRole('button', { name: 'Next round' }).click();
+  }
+  await page.getByRole('button', { name: 'All games' }).click();
+
+  for (const number of [1, 2, 3, 4, 5, 6]) await expect(chapter(page, number)).toContainText('Mastered');
+  await expect(badge(page, 'Touch Typist')).toContainText('Earned');
+  await expect(badge(page, 'Whole words mastered')).toContainText('Earned');
 });
 
 test('the Speed Trial opens even while the rounds that opened it are still waiting to save', async ({ page }) => {
