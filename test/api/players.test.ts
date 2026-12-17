@@ -3,7 +3,7 @@
 import { env } from 'cloudflare:workers';
 import { describe, expect, it } from 'vitest';
 import { normalizeSaveCode } from '../../src/shared/names';
-import { api, HUMAN, newPlayer, useDatabaseAndTurnstile } from './helpers';
+import { api, expectStoppedAfter, HUMAN, newPlayer, useDatabaseAndTurnstile } from './helpers';
 
 useDatabaseAndTurnstile();
 
@@ -59,13 +59,10 @@ describe('restoring with a save code', () => {
 
   it('stops one address after five tries a minute, without stopping others', async () => {
     const guess = { saveCode: 'acorn acorn acorn acorn acorn', turnstileToken: HUMAN };
-    const statuses = [];
-    for (let attempt = 0; attempt < 6; attempt++) {
-      statuses.push((await api('/players/restore', { body: guess, ip: 'c' })).status);
-    }
+    const tryFrom = async (ip: string) => (await api('/players/restore', { body: guess, ip })).status;
 
-    expect(statuses).toEqual([404, 404, 404, 404, 404, 429]);
-    expect((await api('/players/restore', { body: guess, ip: 'd' })).status).toBe(404);
+    await expectStoppedAfter(5, 404, (key) => tryFrom(`c-${key}`));
+    expect(await tryFrom('d')).toBe(404);
   });
 });
 
