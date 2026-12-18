@@ -24,6 +24,8 @@ import { Board, NewKeys } from './games/Board';
 import { FLASH_MS, Keyboard } from './keyboard/Keyboard';
 import { keyOf } from './keyboard/layout';
 import { nextCharacter } from './keyboard/target';
+import { sound } from './sound/engine';
+import { soundEvents } from './sound/events';
 import { Stars } from './Stars';
 import type { PendingRun } from './store';
 import { sync } from './sync';
@@ -90,6 +92,8 @@ export function Play({
     const { runId, seed } = issued;
     let log: Keystroke[] = [];
     let committed: Tally | null = null;
+    // What the player last saw: the committed state brought up to the clock.
+    let shown: Tally | null = null;
     let started = 0;
     let frame = 0;
     let flashTimer: ReturnType<typeof setTimeout> | undefined;
@@ -100,8 +104,14 @@ export function Play({
       flashTimer = setTimeout(() => setWrongKey(null), FLASH_MS);
     }
 
+    function cue(before: Tally | null, after: Tally) {
+      for (const id of soundEvents(round, before, after)) sound.play(id);
+    }
+
     function end(final: Tally) {
       cancelAnimationFrame(frame);
+      cue(shown, final);
+      sound.typing(false);
       window.removeEventListener('keydown', onKeyDown);
       notePlay();
       setState(final);
@@ -115,6 +125,8 @@ export function Play({
       const at = performance.now() - started;
       const view = settle(round, committed!, at);
       if (view.done) return end(view);
+      cue(shown, view);
+      shown = view;
       setState(view);
       setNow(at);
       frame = requestAnimationFrame(tick);
@@ -131,6 +143,9 @@ export function Play({
         started = event.timeStamp;
         log = [[READY_KEY, 0]];
         committed = startRound(round, seed);
+        shown = committed;
+        cue(null, committed);
+        sound.typing(true);
         setState(committed);
         setNow(0);
         if (CLOCKED.includes(round.game)) frame = requestAnimationFrame(tick);
@@ -148,9 +163,13 @@ export function Play({
       if (log.length >= MAX_KEYSTROKES) {
         cancelAnimationFrame(frame);
         committed = null;
+        shown = null;
+        sound.typing(false);
         setState(null);
         return;
       }
+      cue(shown, committed);
+      shown = committed;
       setState(committed);
       setNow(at);
     }
@@ -159,6 +178,7 @@ export function Play({
     return () => {
       cancelAnimationFrame(frame);
       clearTimeout(flashTimer);
+      sound.typing(false);
       window.removeEventListener('keydown', onKeyDown);
     };
     // The log lives in this effect, so it must not restart while a round is being played.

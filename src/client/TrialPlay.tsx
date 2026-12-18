@@ -6,6 +6,8 @@ import { MAX_KEYSTROKES, press, replay, START, type Keystroke, type Result, type
 import { call } from './api';
 import { notePlay } from './breaks';
 import { Typed } from './games/Board';
+import { sound } from './sound/engine';
+import { trialEvents } from './sound/events';
 import type { PendingRun } from './store';
 import { sync } from './sync';
 import { botCheckToken } from './turnstile';
@@ -78,13 +80,16 @@ export function TrialPlay({
         if (event.key !== READY_KEY) return;
         started = event.timeStamp;
         notePlay();
+        for (const id of trialEvents(null, START)) sound.play(id);
         setTyping(START);
         return;
       }
       const at = Math.max(0, Math.round(event.timeStamp - started));
       log.push([event.key, at]);
       notePlay();
+      const before = state;
       state = press(passage.text, state, event.key);
+      for (const id of trialEvents(before, state)) sound.play(id);
       if (state.done) {
         window.removeEventListener('keydown', onKeyDown);
         const finished = replay(passage.text, log)!;
