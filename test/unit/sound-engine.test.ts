@@ -2,13 +2,27 @@
 // unlock it); suspended while the tab is hidden or the break prompt shows; master gain, then a limiter with a -1 dBFS
 // ceiling; music and effects buses; mute silences the master; the music sits 6 dB softer while typing.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createEngine, unlockOnGesture, type ContextLike, type Engine } from '../../src/client/sound/engine';
+import { createEngine, FADE_S, unlockOnGesture, type ContextLike, type Engine, type ThemeRenderer } from '../../src/client/sound/engine';
 import { SETTINGS_KEY } from '../../src/client/sound/settings';
 
-type Param = { value: number; setTargetAtTime: (v: number) => void; cancelScheduledValues: () => void };
+type Param = {
+  value: number;
+  ramps: [value: number, at: number][];
+  setTargetAtTime: (v: number) => void;
+  setValueAtTime: (v: number, at: number) => void;
+  linearRampToValueAtTime: (v: number, at: number) => void;
+  cancelScheduledValues: () => void;
+};
 const param = (): Param => {
   const p: Param = {
     value: 0,
+    ramps: [],
+    setValueAtTime(v) {
+      p.value = v;
+    },
+    linearRampToValueAtTime(v, at) {
+      p.ramps.push([v, at]);
+    },
     // The real node eases to its target; the stand-in lands on it so that a test can read where it is going.
     setTargetAtTime(v) {
       p.value = v;
@@ -27,12 +41,17 @@ class FakeNode {
   release = param();
   to: FakeNode[] = [];
   buffer: unknown = null;
+  loop = false;
   started = 0;
+  stoppedAt: number | null = null;
   connect(node: FakeNode) {
     this.to.push(node);
   }
   start() {
     this.started++;
+  }
+  stop(at: number) {
+    this.stoppedAt = at;
   }
 }
 
@@ -61,8 +80,9 @@ class FakeContext {
     this.nodes.source!.push(node);
     return node;
   }
-  createBuffer(_channels: number, length: number) {
-    return { length, copyToChannel() {} };
+  createBuffer(channels: number, length: number) {
+    const copied: Float32Array[] = [];
+    return { channels, length, copied, copyToChannel: (samples: Float32Array, channel: number) => void (copied[channel] = samples) };
   }
   async resume() {
     this.calls.push('resume');
@@ -75,9 +95,9 @@ class FakeContext {
 }
 
 let storage: Map<string, string>;
-const engineWith = (stored?: object): Engine => {
+const engineWith = (stored?: object, renderTheme?: ThemeRenderer): Engine => {
   if (stored) storage.set(SETTINGS_KEY, JSON.stringify(stored));
-  return createEngine(() => new FakeContext() as unknown as ContextLike);
+  return createEngine(() => new FakeContext() as unknown as ContextLike, renderTheme);
 };
 const context = () => FakeContext.made.at(-1)!;
 // Nodes are made in this order: master, effects, music.
@@ -282,5 +302,111 @@ describe('muting', () => {
 
     expect(seen).toHaveBeenCalledTimes(1);
     expect(engine.settings().music).toBe(10);
+  });
+});
+
+describe('the world music', () => {
+  const loop = () => ({ left: Float32Array.of(0.1, -0.1, 0.2), right: Float32Array.of(0.3, 0.2, 0.1) });
+  /** A renderer that answers when the test says, so that the order of render, unlock and play can be set. */
+  const slowRenderer = () => {
+    const asked: string[] = [];
+    let answer: (() => void) | undefined;
+    const renderer: ThemeRenderer = (world) => {
+      asked.push(world);
+      return new Promise((resolve) => (answer = () => resolve(loop())));
+    };
+    return { renderer, asked, finish: () => answer!() };
+  };
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+  it('starts to make the theme as the ready screen opens, before any key has unlocked the sound', () => {
+    const { renderer, asked } = slowRenderer();
+    const engine = engineWith(undefined, renderer);
+    engine.music('mine');
+
+    expect(asked).toEqual(['mine']);
+    expect(FakeContext.made).toHaveLength(0);
+  });
+
+  it('plays it in a loop on the music bus, fading in over 0.8 s, once it is made and the sound is unlocked', async () => {
+    const { renderer, finish } = slowRenderer();
+    const engine = engineWith(undefined, renderer);
+    engine.music('mine');
+    engine.unlock();
+    expect(context().nodes.source).toHaveLength(0);
+
+    finish();
+    await settle();
+    const [source] = context().nodes.source!;
+    const fader = context().nodes.gain!.at(-1)!;
+
+    expect(source!.started).toBe(1);
+    expect(source!.loop).toBe(true);
+    expect(source!.to).toEqual([fader]);
+    expect(fader.to).toEqual([context().nodes.gain![MUSIC]]);
+    expect(fader.gain.ramps).toEqual([[1, FADE_S]]);
+    expect(FADE_S).toBe(0.8);
+    expect((source!.buffer as { copied: Float32Array[] }).copied).toEqual([loop().left, loop().right]);
+  });
+
+  it('plays it as soon as the sound unlocks when it was made first', async () => {
+    const engine = engineWith(undefined, async () => loop());
+    engine.music('toys');
+    await settle();
+    engine.unlock();
+
+    expect(context().nodes.source).toHaveLength(1);
+  });
+
+  it('fades the theme out over 0.8 s and stops it when the screen is left', async () => {
+    const engine = engineWith(undefined, async () => loop());
+    engine.unlock();
+    engine.music('jump');
+    await settle();
+    const [source] = context().nodes.source!;
+    const fader = context().nodes.gain!.at(-1)!;
+    engine.music(null);
+
+    expect(fader.gain.ramps.at(-1)).toEqual([0, FADE_S]);
+    expect(source!.stoppedAt).toBe(FADE_S);
+  });
+
+  it('makes a theme once and plays the kept one on the next visit', async () => {
+    const asked: string[] = [];
+    const engine = engineWith(undefined, async (world) => (asked.push(world), loop()));
+    engine.unlock();
+    engine.music('swing');
+    await settle();
+    engine.music(null);
+    engine.music('swing');
+
+    expect(asked).toEqual(['swing']);
+    expect(context().nodes.source).toHaveLength(2);
+  });
+
+  it('plays no music, and makes none, while the switch is off or the music slider is at 0', async () => {
+    const asked: string[] = [];
+    const render: ThemeRenderer = async (world) => (asked.push(world), loop());
+    const engine = engineWith({ on: true, music: 0, effects: 80 }, render);
+    engine.unlock();
+    engine.music('shack');
+    await settle();
+    expect(asked).toEqual([]);
+
+    engine.update({ music: 50 });
+    await settle();
+    expect(context().nodes.source).toHaveLength(1);
+
+    engine.update({ on: false });
+    expect(context().nodes.source![0]!.stoppedAt).toBe(FADE_S);
+  });
+
+  it('plays nothing for the plain world of the Speed Trial', () => {
+    const asked: string[] = [];
+    const engine = engineWith(undefined, async (world) => (asked.push(world), loop()));
+    engine.unlock();
+    engine.music('plain');
+
+    expect(asked).toEqual([]);
   });
 });

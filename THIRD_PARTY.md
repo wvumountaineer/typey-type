@@ -12,7 +12,7 @@ The font is served from this site's own files. No page loads a font from anyone 
 
 ## Sounds
 
-Every sound is made at run time by this repository's own code (`src/client/sound/`) and plays through the browser's Web Audio. It is under the MIT licence of this repository, uses no recording, sample or package, and loads no file.
+Every sound is made at run time by this repository's own code (`src/client/sound/`) and plays through the browser's Web Audio. That covers the shared game sounds, the eight world themes (original melodies and chords written for this game, rendered in a background worker) and each world's signature sounds and tunes. All of it is under the MIT licence of this repository, uses no recording, sample, AI music tool or package, and loads no audio file.
 
 ## Code that ships to the browser or the Worker
 

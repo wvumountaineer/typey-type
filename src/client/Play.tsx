@@ -25,7 +25,7 @@ import { FLASH_MS, Keyboard } from './keyboard/Keyboard';
 import { keyOf } from './keyboard/layout';
 import { nextCharacter } from './keyboard/target';
 import { sound } from './sound/engine';
-import { soundEvents } from './sound/events';
+import { worldCues } from './sound/world-events';
 import { Stars } from './Stars';
 import type { PendingRun } from './store';
 import { sync } from './sync';
@@ -71,6 +71,12 @@ export function Play({
     };
   }, [game.world]);
 
+  // The world's theme starts as the ready screen opens, so that it is made by the first key, and fades out on leaving.
+  useEffect(() => {
+    sound.music(game.world);
+    return () => sound.music(null);
+  }, [game.world]);
+
   useEffect(() => {
     let current = true;
     // Kept in a ref so that React running this effect twice still issues one run.
@@ -105,7 +111,7 @@ export function Play({
     }
 
     function cue(before: Tally | null, after: Tally) {
-      for (const id of soundEvents(round, before, after)) sound.play(id);
+      for (const id of worldCues(round, before, after)) sound.play(id);
     }
 
     function end(final: Tally) {

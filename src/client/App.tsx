@@ -12,6 +12,7 @@ import { Restore } from './Restore';
 import { TrialPlay } from './TrialPlay';
 import { SoundButton } from './sound/SoundButton';
 import { sound, unlockOnGesture } from './sound/engine';
+import { workerRenderer } from './sound/music/browser';
 import { loadProfile, saveProfile, type PendingRun, type Profile } from './store';
 import { keepRun, sync, withLocalResult } from './sync';
 import { Welcome } from './Welcome';
@@ -59,6 +60,10 @@ export function App() {
   }, [signedOut]);
 
   useEffect(() => unlockOnGesture(sound, window, document), []);
+
+  useEffect(() => {
+    if (typeof Worker !== 'undefined') sound.setRenderer(workerRenderer());
+  }, []);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- every update in it follows a request

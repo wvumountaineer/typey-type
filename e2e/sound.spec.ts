@@ -5,8 +5,10 @@ import { expect, test, type Page } from '@playwright/test';
 
 interface Audio {
   contexts: { state: string }[];
-  /** Sounds started on any buffer source. */
+  /** Effects started on a buffer source; the looping music is counted apart. */
   started: number;
+  /** Looping themes started. */
+  loops: number;
 }
 
 /** The page's globals, which this project's test types do not describe. */
@@ -20,7 +22,7 @@ interface Page_ {
 async function watchAudio(page: Page) {
   await page.addInitScript(() => {
     const w = globalThis as unknown as Page_;
-    const audio: Audio = { contexts: [], started: 0 };
+    const audio: Audio = { contexts: [], started: 0, loops: 0 };
     w.__audio = audio;
     const Real = w.AudioContext;
     w.AudioContext = class extends Real {
@@ -31,7 +33,8 @@ async function watchAudio(page: Page) {
     };
     const start = w.AudioBufferSourceNode.prototype.start;
     w.AudioBufferSourceNode.prototype.start = function (...args) {
-      audio.started++;
+      if ((this as unknown as { loop: boolean }).loop) audio.loops++;
+      else audio.started++;
       return start.apply(this, args);
     };
   });
@@ -39,6 +42,7 @@ async function watchAudio(page: Page) {
 
 const contexts = (page: Page) => page.evaluate(() => (globalThis as unknown as Page_).__audio.contexts.length);
 const started = (page: Page) => page.evaluate(() => (globalThis as unknown as Page_).__audio.started);
+const loops = (page: Page) => page.evaluate(() => (globalThis as unknown as Page_).__audio.loops);
 const state = (page: Page) => page.evaluate(() => (globalThis as unknown as Page_).__audio.contexts[0]?.state);
 
 async function createPlayer(page: Page) {
@@ -151,4 +155,23 @@ test('the sound waits while the break prompt shows and goes on after Okay', asyn
 
   await prompt.getByRole('button', { name: 'Okay' }).click();
   await expect.poll(() => state(page)).toBe('running');
+});
+
+test('the world theme is made in a worker as the ready screen opens and starts once it is ready', async ({ page }) => {
+  await watchAudio(page);
+  await page.goto('/');
+  await createPlayer(page);
+  await expect(page.getByRole('heading', { name: /^Hi, / })).toBeVisible();
+  // Home is silent: no theme.
+  expect(await loops(page)).toBe(0);
+
+  await page.getByRole('button', { name: 'Play Sky Spotter' }).click();
+  await expect(page.getByText('Press the space bar to start.')).toBeVisible();
+  // The click unlocked the sound; the worker's render is a few seconds on a slow machine.
+  await expect.poll(() => loops(page), { timeout: 30_000 }).toBe(1);
+
+  // Leaving fades the theme out and starts nothing else.
+  await page.getByRole('button', { name: 'All games' }).click();
+  await page.waitForTimeout(500);
+  expect(await loops(page)).toBe(1);
 });

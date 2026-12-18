@@ -1,11 +1,14 @@
 import { glide, mallet, pluck, filterBuf, hz, len, rampIn, rampOut, reseed, SR } from './synth';
 import { setPeak } from './synth/levels';
+import { isWorldSound, makeWorldSound, worldPeakDb, type WorldSoundId } from './world-sounds';
 
 export const SHARED_SOUNDS = ['start', 'tick', 'slip', 'target', 'win1', 'win2', 'win3', 'notyet'] as const;
-export type SoundId = (typeof SHARED_SOUNDS)[number];
+export type SharedSoundId = (typeof SHARED_SOUNDS)[number];
+/** A shared sound, or one that belongs to a world, written `world:name`. */
+export type SoundId = SharedSoundId | WorldSoundId;
 
 /** Highest sample of each sound, in dBFS: a right key is the quietest and a slip a little louder, never a buzzer. */
-export const PEAK_DB: Record<SoundId, number> = {
+export const PEAK_DB: Record<SharedSoundId, number> = {
   start: -12,
   tick: -24,
   slip: -18,
@@ -35,7 +38,7 @@ function cat(...parts: Part[]): Float32Array {
 const notes = (names: string[], kind: 'marimba' | 'glock', step: number, dur: number, gain: number, from = 0): Part[] =>
   names.map((name, i) => [mallet(kind, hz(name), dur), from + i * step, gain]);
 
-const MAKE: Record<SoundId, () => Float32Array> = {
+const MAKE: Record<SharedSoundId, () => Float32Array> = {
   start: () => cat([mallet('glock', hz('C6'), 0.1), 0, 0.6], [mallet('glock', hz('G6'), 0.3), 0.09, 0.6]),
   tick: () => mallet('wood', 1900, 0.02),
   slip: () => filterBuf(glide(220, 150, 0.14, { h2: 0.2 }), 'lp', 900),
@@ -61,10 +64,11 @@ const MAKE: Record<SoundId, () => Float32Array> = {
 /** The samples of one shared sound at its peak, the same in the browser and in Node. */
 export function renderSound(id: SoundId): Float32Array {
   reseed(5);
-  const out = MAKE[id]();
+  const world = isWorldSound(id);
+  const out = world ? makeWorldSound(id) : MAKE[id as SharedSoundId]();
   rampIn(out, RAMP_IN_S);
   rampOut(out, RAMP_OUT_S);
-  return setPeak(out, PEAK_DB[id]);
+  return setPeak(out, world ? worldPeakDb(id) : PEAK_DB[id as SharedSoundId]);
 }
 
 export const SOUND_RATE = SR;

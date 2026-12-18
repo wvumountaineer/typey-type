@@ -1,10 +1,10 @@
 // Intent: the approved plan's "no effect peak above -12 dBFS", the right-key tick at -24, the slip bump at -18 "a soft
 // low note, never a buzzer", and "2 ms ramps", measured with ITU-R BS.1770 in Node on the samples the browser plays.
 import { describe, expect, it } from 'vitest';
-import { renderSound, SHARED_SOUNDS, SOUND_RATE, type SoundId } from '../../src/client/sound/effects';
+import { renderSound, SHARED_SOUNDS, SOUND_RATE, type SharedSoundId } from '../../src/client/sound/effects';
 import { lufs, truePeak } from '../helpers/loudness';
 
-const CEILING: Record<SoundId, number> = {
+const CEILING: Record<SharedSoundId, number> = {
   start: -12,
   tick: -24,
   slip: -18,
@@ -76,7 +76,7 @@ describe.each(SHARED_SOUNDS)('the %s sound', (id) => {
 
 describe('the key sounds', () => {
   it('keeps a right key quieter than a slip, and a slip quieter than a finished word', () => {
-    const level = (id: SoundId) => truePeak([renderSound(id)]);
+    const level = (id: SharedSoundId) => truePeak([renderSound(id)]);
 
     expect(level('tick')).toBeLessThan(level('slip'));
     expect(level('slip')).toBeLessThan(level('target'));

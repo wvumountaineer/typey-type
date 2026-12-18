@@ -1,4 +1,7 @@
+import type { WorldId } from '../../shared/definitions';
 import { renderSound, SHARED_SOUNDS, SOUND_RATE, type SoundId } from './effects';
+import type { Loop } from './music/render';
+import { worldSoundIds, type ThemedWorld } from './world-sounds';
 import { dbToGain } from './synth/levels';
 import { loadSettings, saveSettings, sliderToGain, type SoundSettings } from './settings';
 
@@ -10,6 +13,8 @@ import { loadSettings, saveSettings, sliderToGain, type SoundSettings } from './
 export const CEILING_DB = -1;
 /** Music sits this much softer while a child types, so that it stays under the words. */
 export const TYPING_MUSIC_DB = -6;
+/** Music fades in and out over this long, so that a theme never starts or stops with a bump. */
+export const FADE_S = 0.8;
 /** Time for a gain to settle after a change, so that moving a slider never clicks. */
 const SETTLE_S = 0.02;
 
@@ -26,7 +31,17 @@ export interface Engine {
   hold(reason: Hold, held: boolean): void;
   /** Lowers the music while a child types. */
   typing(on: boolean): void;
+  /**
+   * Plays a world's theme, in a loop, from now until `music(null)` or another world. The theme is made when first
+   * wanted and kept, so a second visit starts at once.
+   */
+  music(world: WorldId | null): void;
+  /** Where themes are made from now on, such as a worker. */
+  setRenderer(renderer: ThemeRenderer): void;
 }
+
+/** Makes a world's theme loop. The page's own renders it in a worker; a test gives its own. */
+export type ThemeRenderer = (world: ThemedWorld) => Promise<Loop>;
 
 /**
  * The parts of Web Audio the engine uses. They are named here so that the engine and its tests type-check without the
@@ -35,6 +50,8 @@ export interface Engine {
 export interface AudioParamLike {
   value: number;
   setTargetAtTime(value: number, at: number, timeConstant: number): unknown;
+  setValueAtTime(value: number, at: number): unknown;
+  linearRampToValueAtTime(value: number, at: number): unknown;
   cancelScheduledValues(at: number): unknown;
 }
 export interface AudioNodeLike {
@@ -48,7 +65,9 @@ export interface BufferLike {
 }
 export interface SourceLike extends AudioNodeLike {
   buffer: unknown;
+  loop: boolean;
   start(): void;
+  stop(at: number): void;
 }
 export interface ContextLike {
   readonly state: string;
@@ -65,9 +84,20 @@ export interface ContextLike {
 const browserContext = (): ContextLike =>
   new (globalThis as unknown as { AudioContext: new () => ContextLike }).AudioContext();
 
-export function createEngine(makeContext: () => ContextLike = browserContext): Engine {
+/** Renders on the calling thread. The page swaps in a worker (music/browser.ts); a test gives its own renderer. */
+const inline: ThemeRenderer = async (world) => (await import('./music/render')).renderLoop(world);
+
+export function createEngine(
+  makeContext: () => ContextLike = browserContext,
+  initialRenderer: ThemeRenderer = inline,
+): Engine {
   let current = loadSettings();
+  let renderTheme = initialRenderer;
   let isTyping = false;
+  let wanted: ThemedWorld | null = null;
+  const loops = new Map<ThemedWorld, Loop>();
+  const rendering = new Set<ThemedWorld>();
+  let playing: { world: ThemedWorld; source: SourceLike; gain: GainLike } | null = null;
   const holds = new Set<Hold>();
   const listeners = new Set<() => void>();
   let audio: {
@@ -120,18 +150,75 @@ export function createEngine(makeContext: () => ContextLike = browserContext): E
     effects.gain.value = sliderToGain(current.effects);
     music.gain.value = musicGain();
     audio = { context, master, effects, music, buffers };
-    // Rendering all eight sounds takes a moment of work, so it waits for the browser to be idle, one sound at a time:
-    // the page handles the click or key that unlocked the sound first, and a sound needed sooner renders when it plays.
+    warm([...SHARED_SOUNDS, ...(wanted ? worldSoundIds(wanted) : [])]);
+  }
+
+  /**
+   * Renders sounds ahead of their first use, one at a time while the browser is idle: the page handles the click or
+   * key that unlocked the sound first, and a sound needed sooner renders when it plays.
+   */
+  function warm(ids: SoundId[]) {
+    if (!audio) return;
+    const { context } = audio;
     const idle = (globalThis as { requestIdleCallback?: (run: () => void) => unknown }).requestIdleCallback;
     const later = (run: () => void) => (idle ? idle(run) : setTimeout(run, 0));
     let next = 0;
-    const warm = () => {
-      const id = SHARED_SOUNDS[next++];
+    const step = () => {
+      const id = ids[next++];
       if (id === undefined || audio?.context !== context) return;
       bufferFor(id);
-      later(warm);
+      later(step);
     };
-    later(warm);
+    later(step);
+  }
+
+  /** Starts, changes or stops the theme to match what is wanted, what is on and what is ready. */
+  function reconcile() {
+    const audible = current.on && current.music > 0;
+    const desired = wanted && audible ? wanted : null;
+    if (playing && playing.world !== desired) {
+      const { context } = audio!;
+      const { source, gain } = playing;
+      const now = context.currentTime;
+      gain.gain.cancelScheduledValues(now);
+      gain.gain.setValueAtTime(gain.gain.value, now);
+      gain.gain.linearRampToValueAtTime(0, now + FADE_S);
+      source.stop(now + FADE_S);
+      playing = null;
+    }
+    if (!desired || playing) return;
+    const loop = loops.get(desired);
+    if (!loop) {
+      // Rendering needs no audio context, so a theme is made while the ready screen waits for its first key.
+      if (!rendering.has(desired)) {
+        rendering.add(desired);
+        renderTheme(desired).then(
+          (made) => {
+            loops.set(desired, made);
+            rendering.delete(desired);
+            reconcile();
+          },
+          () => rendering.delete(desired),
+        );
+      }
+      return;
+    }
+    if (!audio) return;
+    const { context, music } = audio;
+    const buffer = context.createBuffer(2, loop.left.length, SOUND_RATE);
+    buffer.copyToChannel(loop.left, 0);
+    buffer.copyToChannel(loop.right, 1);
+    const source = context.createBufferSource();
+    source.buffer = buffer;
+    source.loop = true;
+    const gain = context.createGain();
+    const now = context.currentTime;
+    gain.gain.setValueAtTime(0, now);
+    gain.gain.linearRampToValueAtTime(1, now + FADE_S);
+    source.connect(gain);
+    gain.connect(music);
+    source.start();
+    playing = { world: desired, source, gain };
   }
 
   function bufferFor(id: SoundId): BufferLike {
@@ -152,6 +239,7 @@ export function createEngine(makeContext: () => ContextLike = browserContext): E
       current = { ...current, ...next };
       saveSettings(current);
       apply();
+      reconcile();
       for (const listener of listeners) listener();
     },
     subscribe(listener) {
@@ -161,6 +249,7 @@ export function createEngine(makeContext: () => ContextLike = browserContext): E
     unlock() {
       if (!audio) build();
       sync();
+      reconcile();
     },
     play(id) {
       if (!audio || holds.size > 0 || !current.on || current.effects === 0) return;
@@ -177,6 +266,16 @@ export function createEngine(makeContext: () => ContextLike = browserContext): E
     typing(on) {
       isTyping = on;
       apply();
+    },
+    setRenderer(renderer) {
+      renderTheme = renderer;
+    },
+    music(world) {
+      const next = world === 'plain' ? null : world;
+      if (next === wanted) return;
+      wanted = next;
+      if (next) warm(worldSoundIds(next));
+      reconcile();
     },
   };
 }
