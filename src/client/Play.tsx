@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Progress } from '../shared/api';
 import { localDay } from '../shared/awards';
 import { CHAPTERS, GAMES, ROLES, roundsFor, type Round } from '../shared/definitions';
@@ -93,7 +93,9 @@ export function Play({
     };
   }, [round, canSave]);
 
-  useEffect(() => {
+  // A layout effect, so the listener is on before the ready screen can be drawn or take a key. A passive effect runs a
+  // task later, after React yields to the browser to draw, and a space bar pressed in between was lost.
+  useLayoutEffect(() => {
     if (!issued) return;
     const { runId, seed } = issued;
     let log: Keystroke[] = [];
