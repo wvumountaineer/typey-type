@@ -93,8 +93,8 @@ export function Play({
     };
   }, [round, canSave]);
 
-  // A layout effect, so the listener is on before the ready screen can be drawn or take a key. A passive effect runs a
-  // task later, after React yields to the browser to draw, and a space bar pressed in between was lost.
+  // A layout effect, so the listener is on before the ready screen can be drawn or take a key. A passive effect would
+  // run a task later, after React yields to the browser to draw, and miss a space bar pressed in between.
   useLayoutEffect(() => {
     if (!issued) return;
     const { runId, seed } = issued;
