@@ -120,16 +120,18 @@ export function createEngine(makeContext: () => ContextLike = browserContext): E
     effects.gain.value = sliderToGain(current.effects);
     music.gain.value = musicGain();
     audio = { context, master, effects, music, buffers };
-    // Rendering all eight sounds takes a moment of work, so it waits until the click or key that unlocked the sound has
-    // been handled. A sound needed sooner renders when it plays.
+    // Rendering all eight sounds takes a moment of work, so it waits for the browser to be idle, one sound at a time:
+    // the page handles the click or key that unlocked the sound first, and a sound needed sooner renders when it plays.
+    const idle = (globalThis as { requestIdleCallback?: (run: () => void) => unknown }).requestIdleCallback;
+    const later = (run: () => void) => (idle ? idle(run) : setTimeout(run, 0));
     let next = 0;
     const warm = () => {
       const id = SHARED_SOUNDS[next++];
       if (id === undefined || audio?.context !== context) return;
       bufferFor(id);
-      setTimeout(warm, 0);
+      later(warm);
     };
-    setTimeout(warm, 0);
+    later(warm);
   }
 
   function bufferFor(id: SoundId): BufferLike {
