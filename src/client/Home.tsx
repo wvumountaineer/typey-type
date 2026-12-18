@@ -27,6 +27,7 @@ import {
   roundStars,
 } from '../shared/path';
 import { Stars } from './Stars';
+import { Intro, IntroFold } from './Intro';
 import type { Profile } from './store';
 
 const titleOf = (chapter: Chapter, slot: number) => GAMES[chapter.games[slot]!].title;
@@ -117,7 +118,14 @@ export function Home({
 
   return (
     <main>
-      <h1>{profile ? `Hi, ${profile.nickname}` : 'Learn to type'}</h1>
+      {profile ? (
+        <>
+          <h1>Hi, {profile.nickname}</h1>
+          <IntroFold privacy={<a href="/privacy">Privacy notice</a>} />
+        </>
+      ) : (
+        <Intro privacy={<a href="/privacy">Privacy notice</a>} />
+      )}
       <button onClick={onBoard}>World leaderboards</button>
 
       <h2>Goals</h2>

@@ -60,8 +60,25 @@ async function restore(page: Page, code: string) {
 }
 
 test('a new player wins a game, keeps it, opens the next and gets it back elsewhere', async ({ page, browser }) => {
+  await page.goto('/');
+  await expect(page.getByRole('heading', { level: 1, name: 'Learn to type without looking' })).toBeVisible();
+  await expect(page.getByText('Typey Type is a free typing game for kids.')).toBeVisible();
+  await expect(page.getByRole('listitem').filter({ hasText: 'Pick a name' })).toBeVisible();
+  await expect(page.getByText('Six chapters go from the home row to whole sentences.')).toBeVisible();
+  await expect(page.getByText('For grown-ups', { exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Pick your player name' })).toBeVisible();
+
   const { nickname, code } = await createPlayer(page);
   await expect(page.getByRole('button', { name: 'Play Tunnel Train' })).toBeHidden();
+
+  // A returning player gets the same words folded away, closed until opened.
+  const fold = page.locator('details.intro-fold');
+  await expect(fold.getByText('How Typey Type works')).toBeVisible();
+  await expect(fold).not.toHaveAttribute('open', '');
+  await expect(page.getByText('Typey Type is a free typing game for kids.')).toBeHidden();
+  await fold.getByText('How Typey Type works').click();
+  await expect(page.getByText('Typey Type is a free typing game for kids.')).toBeVisible();
+  await fold.getByText('How Typey Type works').click();
 
   await page.getByRole('button', { name: 'Play Sky Spotter' }).click();
   for (let round = 1; round <= 5; round++) {
