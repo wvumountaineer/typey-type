@@ -1,3 +1,5 @@
+import { dbToGain } from './synth/levels';
+
 /** What a player chose on the Sound button. Kept only in this browser. */
 export interface SoundSettings {
   /** The Play sounds switch. */
@@ -21,7 +23,7 @@ export function sliderToDb(value: number): number {
 
 /** A gain of 0 for a slider at 0, so that it is silent rather than only very quiet. */
 export function sliderToGain(value: number): number {
-  return value <= 0 ? 0 : 10 ** (sliderToDb(value) / 20);
+  return value <= 0 ? 0 : dbToGain(sliderToDb(value));
 }
 
 const level = (value: unknown, fallback: number): number =>

@@ -2,20 +2,10 @@
  * A small synthesizer: sine waves, filtered noise and a plucked-string model, with no samples and no library. Every
  * function returns samples, so the browser and the Node tests hear the same thing.
  */
+import { seeded } from '../../../shared/games/core';
+
 export const SR = 44100;
 export const TAU = Math.PI * 2;
-
-/** mulberry32, the same generator the games use for their rounds. */
-export function seeded(seed: number): () => number {
-  let s = seed >>> 0;
-  return () => {
-    s = (s + 0x6d2b79f5) >>> 0;
-    let t = s;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 0x1_0000_0000;
-  };
-}
 
 // Voices draw their noise and phases from this one stream. A sound that starts with reseed() renders to the
 // same samples every time, whatever was rendered before it.

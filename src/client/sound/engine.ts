@@ -1,7 +1,12 @@
 import { renderSound, SHARED_SOUNDS, SOUND_RATE, type SoundId } from './effects';
+import { dbToGain } from './synth/levels';
 import { loadSettings, saveSettings, sliderToGain, type SoundSettings } from './settings';
 
-/** Highest level the mix may reach, in dBFS. */
+/**
+ * Where the limiter starts pressing peaks down, in dBFS. A Web Audio compressor is not a brick wall: peaks pass the
+ * threshold a little, and the node adds about 0.6 dB of makeup gain at this ratio, so the output can sit slightly above
+ * the effects' own rendered peaks.
+ */
 export const CEILING_DB = -1;
 /** Music sits this much softer while a child types, so that it stays under the words. */
 export const TYPING_MUSIC_DB = -6;
@@ -73,7 +78,7 @@ export function createEngine(makeContext: () => ContextLike = browserContext): E
     buffers: Map<SoundId, BufferLike>;
   } | null = null;
 
-  const musicGain = () => sliderToGain(current.music) * (isTyping ? 10 ** (TYPING_MUSIC_DB / 20) : 1);
+  const musicGain = () => sliderToGain(current.music) * (isTyping ? dbToGain(TYPING_MUSIC_DB) : 1);
 
   function ease(param: AudioParamLike, value: number, context: ContextLike) {
     param.cancelScheduledValues(context.currentTime);
@@ -110,17 +115,33 @@ export function createEngine(makeContext: () => ContextLike = browserContext): E
     master.connect(limiter);
     limiter.connect(context.destination);
     const buffers = new Map<SoundId, BufferLike>();
-    for (const id of SHARED_SOUNDS) {
-      const samples = renderSound(id);
-      const buffer = context.createBuffer(1, samples.length, SOUND_RATE);
-      buffer.copyToChannel(samples, 0);
-      buffers.set(id, buffer);
-    }
     // Nothing has played yet, so the gains start at their settings rather than easing there.
     master.gain.value = current.on ? 1 : 0;
     effects.gain.value = sliderToGain(current.effects);
     music.gain.value = musicGain();
     audio = { context, master, effects, music, buffers };
+    // Rendering all eight sounds takes a moment of work, so it waits until the click or key that unlocked the sound has
+    // been handled. A sound needed sooner renders when it plays.
+    let next = 0;
+    const warm = () => {
+      const id = SHARED_SOUNDS[next++];
+      if (id === undefined || audio?.context !== context) return;
+      bufferFor(id);
+      setTimeout(warm, 0);
+    };
+    setTimeout(warm, 0);
+  }
+
+  function bufferFor(id: SoundId): BufferLike {
+    const { context, buffers } = audio!;
+    let buffer = buffers.get(id);
+    if (!buffer) {
+      const samples = renderSound(id);
+      buffer = context.createBuffer(1, samples.length, SOUND_RATE);
+      buffer.copyToChannel(samples, 0);
+      buffers.set(id, buffer);
+    }
+    return buffer;
   }
 
   return {
@@ -142,7 +163,7 @@ export function createEngine(makeContext: () => ContextLike = browserContext): E
     play(id) {
       if (!audio || holds.size > 0 || !current.on || current.effects === 0) return;
       const source = audio.context.createBufferSource();
-      source.buffer = audio.buffers.get(id)!;
+      source.buffer = bufferFor(id);
       source.connect(audio.effects);
       source.start();
     },

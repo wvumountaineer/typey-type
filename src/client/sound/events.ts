@@ -1,6 +1,6 @@
 import type { Round } from '../../shared/definitions';
 import { outcomeOf, type Tally } from '../../shared/games';
-import { beaten, type PaceRace } from '../../shared/games/pace-race';
+import type { PaceRace } from '../../shared/games/pace-race';
 import { caught, type WordDrops } from '../../shared/games/word-drops';
 import type { CarefulClimb } from '../../shared/games/careful-climb';
 import type { SoundId } from './effects';
@@ -8,7 +8,7 @@ import type { SoundId } from './effects';
 /** What a game moment sounds like, named by the shared sound that plays. */
 export type SoundEvent = SoundId;
 
-/** How many words, codes, lines or balloons the player has finished. Finger-match has none: every key is a target. */
+/** How many words, codes, lines, balloons or race words the player has finished. Finger-match has none: every key is a target. */
 function targetsDone(round: Round, state: Tally): number {
   switch (round.game) {
     case 'word-train':
@@ -20,8 +20,11 @@ function targetsDone(round: Round, state: Tally): number {
       return (state as CarefulClimb).line;
     case 'word-drops':
       return caught(state as WordDrops);
-    case 'pace-race':
-      return beaten(state as PaceRace);
+    case 'pace-race': {
+      // The race is one run of words: each space typed is a word finished.
+      const { text, index } = state as PaceRace;
+      return [...text.slice(0, index)].filter((key) => key === ' ').length;
+    }
     case 'finger-match':
       return 0;
   }

@@ -90,6 +90,8 @@ test('the Sound button works on home and in play, with Tab and Enter, and keeps 
   // In play: the start chime sounds on the space bar, the right letter ticks, and the button opens with Tab and Enter.
   await page.getByRole('button', { name: 'Play Sky Spotter' }).click();
   await expect(page.getByText('Press the space bar to start.')).toBeVisible();
+  // Home was silent: opening the panel and moving a slider started no sound.
+  expect(await started(page)).toBe(0);
   const before = await started(page);
   await page.keyboard.press('Space');
   await expect(page.getByTestId('target')).toBeVisible();
@@ -105,7 +107,12 @@ test('the Sound button works on home and in play, with Tab and Enter, and keeps 
   await expect(button).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(panel).toBeVisible();
+  // Space belongs to the game: with the button or the switch focused it must not toggle either.
   await panel.getByRole('switch').focus();
+  await page.keyboard.press('Space');
+  await expect(panel.getByRole('switch')).toHaveAttribute('aria-checked', 'true');
+  await expect(button).toHaveAttribute('aria-pressed', 'true');
+  await expect(panel).toBeVisible();
   await page.keyboard.press('Enter');
   await expect(button).toHaveAttribute('aria-pressed', 'false');
   await expect(button).toHaveText('Sound: off');

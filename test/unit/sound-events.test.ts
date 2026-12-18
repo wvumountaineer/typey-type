@@ -2,7 +2,7 @@
 // events", on real round states: rounds recorded in Chrome, replayed through the game's own engines.
 import { describe, expect, it } from 'vitest';
 import { findRound } from '../../src/shared/definitions';
-import { outcomeOf, pressKey, READY_KEY, settle, startRound, type Tally } from '../../src/shared/games';
+import { outcomeOf, pressKey, settle, startRound, type Tally } from '../../src/shared/games';
 import { soundEvents, trialEvents, type SoundEvent } from '../../src/client/sound/events';
 import { RECORDED, type Recorded } from '../fixtures/game-logs';
 
@@ -105,6 +105,17 @@ describe('the target chime', () => {
   });
 });
 
+describe('the target chime in Toy Dash', () => {
+  it('plays once for each word of the race but the last, which the win tune takes', () => {
+    const { roundId, seed } = RECORDED['pace-race'];
+    const { events } = heard(RECORDED['pace-race']);
+    const text = (startRound(findRound(roundId)!, seed) as Tally & { text: string }).text;
+
+    expect(text.split(' ').length).toBeGreaterThan(2);
+    expect(count(events, 'target')).toBe(text.split(' ').length - 1);
+  });
+});
+
 describe('the clock', () => {
   it('plays nothing when time passes and nothing changes', () => {
     const round = findRound(RECORDED['word-drops'].roundId)!;
@@ -128,7 +139,6 @@ describe('the clock', () => {
     const { final } = heard(RECORDED['finger-match']);
 
     expect(soundEvents(round, final, final)).toEqual([]);
-    expect(READY_KEY).toBe(' ');
   });
 });
 

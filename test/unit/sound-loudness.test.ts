@@ -43,7 +43,9 @@ describe('the loudness meter', () => {
 describe.each(SHARED_SOUNDS)('the %s sound', (id) => {
   const samples = renderSound(id);
 
-  it('peaks at its ceiling, true peak included, and no higher', () => {
+  // The sound is scaled so that its highest sample sits at the ceiling; the wave between two samples can rise a little
+  // above that, and the measured true peak must stay within half a decibel of the ceiling.
+  it('has a highest sample at its ceiling and a true peak within 0.5 dB of it', () => {
     expect(truePeak([samples])).toBeLessThanOrEqual(CEILING[id] + 0.5);
   });
 

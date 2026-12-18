@@ -50,6 +50,8 @@ export function SoundButton() {
           </button>
           <Slider label="Music" value={settings.music} onChange={(music) => sound.update({ music })} />
           <Slider label="Effects" value={settings.effects} onChange={(effects) => sound.update({ effects })} />
+          <p className="muted">Saved on this computer only.</p>
+          <p className="muted">With headphones, keep the volume at half.</p>
         </div>
       )}
     </div>
