@@ -333,7 +333,7 @@ test('the privacy notice is one click from home and names the site', async ({ pa
     }
   });
   await page.goto('/');
-  await page.getByRole('link', { name: 'Privacy notice' }).click();
+  await page.getByRole('contentinfo').getByRole('link', { name: 'Privacy notice' }).click();
 
   await expect(page.getByRole('heading', { name: 'Privacy notice' })).toBeVisible();
   await expect(page.getByRole('main')).toContainText('typey-type.com');
