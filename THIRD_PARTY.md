@@ -1,6 +1,6 @@
 # Third-party fonts, sounds, code and test data
 
-Everything in Typey Type that someone else made. Typey Type itself is under the MIT licence (`LICENSE`), apart from the test data marked otherwise below.
+Everything in Typey Type that someone else made. Typey Type itself is under the MIT licence (`LICENSE`), apart from the test data marked otherwise below. Everything listed here allows commercial use.
 
 ## Fonts
 
@@ -29,9 +29,10 @@ Cloudflare Web Analytics adds its beacon script from `static.cloudflareinsights.
 ## Test data
 
 Recordings of real people typing, cut short and kept in the tests to show the leaderboard's checks accept them. They
-are not shipped to players.
+are not shipped to players. The beginners are adults copying at a child's typing speed, because no recording of
+children typing was found under a licence that allows commercial use.
 
 | File | Source | Licence |
 | --- | --- | --- |
 | `test/fixtures/recordings-adults.ts` | KeyRecs: Keystroke Dynamics Dataset, by Tiago Dias, João Vitorino, Eva Maia, Orlando Sousa and Isabel Praça (2023), https://doi.org/10.5281/zenodo.7886743 | CC BY 4.0 |
-| `test/fixtures/recordings-children.ts` | Pro-TEXT : sous-corpus Enfants, by Thierry Olive, https://doi.org/10.34847/nkl.efd4cj19 | CC BY-NC-SA 4.0: the file is shared under the same licence, not MIT, and only for non-commercial use |
+| `test/fixtures/recordings-beginners.ts` | The KLiCKe corpus: Keystroke logging in compositions for knowledge evaluation, by Yu Tian, Scott Crossley and Luuk Van Waes (2025), https://doi.org/10.17239/jowr-2025.17.01.02, published by The Learning Agency Lab with its files at https://github.com/terryyutian/KLiCKe-Corpus | CC BY 4.0 |

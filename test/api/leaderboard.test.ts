@@ -9,14 +9,14 @@ import { replay, type Keystroke } from '../../src/shared/typing';
 import worker from '../../src/worker';
 import { FLAGGED, hide, restore } from '../../src/worker/moderation';
 import { RECORDINGS } from '../fixtures/recordings';
-import { SCRIPTED_120_MS, SCRIPTED_5_MS } from '../fixtures/scripted-logs';
+import { SCRIPTED_120_MS, SCRIPTED_5_MS, SCRIPTED_700_MS } from '../fixtures/scripted-logs';
 import { lendTrials, PASSAGES } from '../fixtures/trial-passages';
 import { api, expectStoppedAfter, HUMAN, newPlayer, useDatabaseAndTurnstile } from './helpers';
 
 useDatabaseAndTurnstile();
 lendTrials();
 
-const HOME = RECORDINGS['child-fastest']!.log;
+const HOME = RECORDINGS['beginner-most-even']!.log;
 /** The same keys with every time stretched: slower typing with the same rhythm. */
 const slower = (log: Keystroke[], by: number) => log.map(([key, at]): Keystroke => [key, Math.round(at * by)]);
 
@@ -88,6 +88,7 @@ describe('a ranked run', () => {
 
   it.each([
     ['a constant-rhythm script', SCRIPTED_120_MS, 'rhythm'],
+    ["a constant-rhythm script at a beginner's pace", SCRIPTED_700_MS, 'rhythm'],
     ['an impossible speed', SCRIPTED_5_MS, 'speed,key-gap'],
   ])('keeps %s off the board, awaiting review', async (_name, log, flags) => {
     const { cookie } = await newPlayer();
@@ -150,7 +151,7 @@ describe('a ranked run', () => {
     const bot = await issue(cookie, HOME, 'bot');
     const chosen = await api<{ runId: string; token?: string }>('/runs', {
       cookie,
-      body: { lessonId: 'recorded', passageId: 'child-fastest', turnstileToken: HUMAN },
+      body: { lessonId: 'recorded', passageId: 'beginner-most-even', turnstileToken: HUMAN },
     });
     wait(HOME.at(-1)![1] + 1000);
 

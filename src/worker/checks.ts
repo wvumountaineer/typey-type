@@ -4,8 +4,10 @@ export type Flag = 'speed' | 'rhythm' | 'key-gap';
 
 // Measured against 2,828 stretches of real typing, each as long as a Speed Trial passage, from 99 adults copying text
 // and 91 children of 8 to 12 writing their own: none was flagged. The nearest any came to a limit was 130 words a
-// minute, a spread of 0.48 of the average gap, and 5% of gaps under 10 ms. test/fixtures/recordings.ts keeps five of
-// them.
+// minute, a spread of 0.48 of the average gap, and 5% of gaps under 10 ms. Then against 59,585 copy tests and essay
+// stretches typed key by key by 4,964 adults, 13 of them copying at a child's speed: none was flagged. The nearest
+// were 165 words a minute, a spread of 0.26 (one short line copied over and over) and 15% of gaps under 10 ms.
+// test/fixtures/recordings.ts keeps five of these people.
 
 /** Above the fastest sustained human typing, so only a script or a paste gets here. */
 const MAX_WPM = 220;
