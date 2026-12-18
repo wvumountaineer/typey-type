@@ -46,6 +46,9 @@ describe.each(SHARED_SOUNDS)('the %s sound', (id) => {
   // The sound is scaled so that its highest sample sits at the ceiling; the wave between two samples can rise a little
   // above that, and the measured true peak must stay within half a decibel of the ceiling.
   it('has a highest sample at its ceiling and a true peak within 0.5 dB of it', () => {
+    const highestSample = 20 * Math.log10(Math.max(...samples.map(Math.abs)));
+
+    expect(highestSample).toBeCloseTo(CEILING[id], 1);
     expect(truePeak([samples])).toBeLessThanOrEqual(CEILING[id] + 0.5);
   });
 
