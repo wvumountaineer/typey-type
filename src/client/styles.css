@@ -8,18 +8,33 @@
 
 :root {
   color-scheme: light dark;
-  --bg: light-dark(#f7f8fc, #12141c);
-  --panel: light-dark(#ffffff, #1b1e29);
-  --text: light-dark(#1c2033, #eef0f8);
-  --muted: light-dark(#5b6178, #a3a9c2);
-  --line: light-dark(#d9dce8, #333849);
-  --accent: light-dark(#3f4fd8, #94a0ff);
+  --bg: light-dark(#cfe9ff, #0f1f38);
+  --panel: light-dark(#ffffff, #182c4c);
+  --text: light-dark(#13294b, #eef5ff);
+  --muted: light-dark(#3d5574, #adc2dd);
+  --line: light-dark(#7fa9d1, #4a6a99);
+  --edge: light-dark(#4f79a6, #7a9ad0);
+  --accent: light-dark(#2f47c4, #a5b8ff);
   --on-accent: light-dark(#ffffff, #10121a);
-  --done: light-dark(#17703d, #6fd79b);
+  --button: light-dark(#ff9a2e, #ffab52);
+  --on-button: #2b1600;
+  --done: light-dark(#146a39, #74dca0);
+  --stars: light-dark(#805000, #ffc247);
+  --hearts: light-dark(#b3264a, #ff9ab2);
   font-family: system-ui, sans-serif;
   background: var(--bg);
   color: var(--text);
 }
+
+/* Game pages take their world's tint; Play sets data-world on the root so the tint fills the whole page, result screen included. */
+:root[data-world='sprites'] { --bg: light-dark(#cfe9ff, #0f2138); }
+:root[data-world='mine'] { --bg: light-dark(#f9dfc8, #2a1a10); }
+:root[data-world='balloons'] { --bg: light-dark(#fde0ec, #2a1424); }
+:root[data-world='detective'] { --bg: light-dark(#dbe2f7, #141b33); }
+:root[data-world='swing'] { --bg: light-dark(#eadcf7, #1f1733); }
+:root[data-world='shack'] { --bg: light-dark(#cdeeea, #0e2626); }
+:root[data-world='toys'] { --bg: light-dark(#ffefbf, #26200f); }
+:root[data-world='jump'] { --bg: light-dark(#d9f2cf, #11261a); }
 
 body { margin: 0; line-height: 1.5; }
 header, main, footer { max-width: 44rem; margin: 0 auto; padding: 1rem; }
@@ -33,14 +48,14 @@ button, input {
   font: inherit;
   color: inherit;
   background: var(--panel);
-  border: 1px solid var(--line);
+  border: 2px solid var(--edge);
   border-radius: 0.5rem;
   padding: 0.6rem 1rem;
 }
 button { cursor: pointer; }
 button:disabled { opacity: 0.5; cursor: default; }
 button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+button.primary { background: var(--button); border-color: var(--button); color: var(--on-button); font-weight: 600; }
 button.link { border: 0; background: none; color: var(--accent); text-decoration: underline; padding-inline: 0; }
 input { display: block; width: 100%; box-sizing: border-box; margin-block: 0.25rem 0; }
 
@@ -61,7 +76,7 @@ ol.cards, ul.badges { grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1f
   padding: 0.9rem;
 }
 .badges li.earned { border-color: var(--done); box-shadow: inset 0 0 0 1px var(--done); }
-.stars { color: light-dark(#a96a00, #ffc247); font-size: 1.25rem; }
+.stars { color: var(--stars); font-size: 1.25rem; }
 progress { width: 100%; accent-color: var(--accent); }
 
 .passage {
@@ -116,4 +131,4 @@ kbd { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 1.2rem; 
 .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .race { list-style: none; padding: 0; display: grid; gap: 0.35rem; }
 .race li { display: grid; grid-template-columns: 7rem 1fr; gap: 0.75rem; align-items: center; }
-.hearts { color: light-dark(#c02b4f, #ff8aa5); font-size: 1.4rem; }
+.hearts { color: var(--hearts); font-size: 1.4rem; }

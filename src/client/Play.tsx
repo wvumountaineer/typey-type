@@ -61,6 +61,14 @@ export function Play({
   const game = GAMES[round.game];
   const scene = SCENES[game.world];
 
+  // On the root, not the page body, so the tint also covers the area outside the centred column.
+  useEffect(() => {
+    document.documentElement.dataset.world = game.world;
+    return () => {
+      delete document.documentElement.dataset.world;
+    };
+  }, [game.world]);
+
   useEffect(() => {
     let current = true;
     // Kept in a ref so that React running this effect twice still issues one run.
