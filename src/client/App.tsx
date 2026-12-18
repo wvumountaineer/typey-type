@@ -10,6 +10,8 @@ import { Play } from './Play';
 import { Privacy } from './Privacy';
 import { Restore } from './Restore';
 import { TrialPlay } from './TrialPlay';
+import { SoundButton } from './sound/SoundButton';
+import { sound, unlockOnGesture } from './sound/engine';
 import { loadProfile, saveProfile, type PendingRun, type Profile } from './store';
 import { keepRun, sync, withLocalResult } from './sync';
 import { Welcome } from './Welcome';
@@ -55,6 +57,8 @@ export function App() {
     setProfile(loadProfile());
     setScreen((current) => (current.name === 'loading' ? { name: 'home' } : current));
   }, [signedOut]);
+
+  useEffect(() => unlockOnGesture(sound, window, document), []);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- every update in it follows a request
@@ -178,6 +182,7 @@ export function App() {
     <>
       <header>
         <span className="brand">{SITE.name}</span>
+        <SoundButton />
         {offline && (
           <span className="notice" role="status">
             {profile ? 'Saving is paused. You can keep playing.' : 'You can play, but progress is not being saved.'}

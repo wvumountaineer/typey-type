@@ -34,7 +34,7 @@ export function Privacy({ onBack }: { onBack: () => void }) {
           typed them. These are deleted after {KEYSTROKE_DAYS} days.
         </li>
       </ul>
-      <p>The browser also keeps its own copy of the player name, save code and progress, so play continues offline.</p>
+      <p>The browser also keeps its own copy of the player name, save code, progress and sound settings, so play continues offline.</p>
 
       <h2>Why, and what we do not do</h2>
       <p>

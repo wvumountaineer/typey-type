@@ -12,7 +12,7 @@ The font is served from this site's own files. No page loads a font from anyone 
 
 ## Sounds
 
-None.
+Every sound is made at run time by this repository's own code (`src/client/sound/`) and plays through the browser's Web Audio. It is under the MIT licence of this repository, uses no recording, sample or package, and loads no file.
 
 ## Code that ships to the browser or the Worker
 

@@ -145,3 +145,10 @@ kbd { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 1.2rem; 
 .race { list-style: none; padding: 0; display: grid; gap: 0.35rem; }
 .race li { display: grid; grid-template-columns: 7rem 1fr; gap: 0.75rem; align-items: center; }
 .hearts { color: var(--hearts); font-size: 1.4rem; }
+
+.sound { position: relative; margin-inline-start: auto; }
+.sound-panel { position: absolute; inset-inline-end: 0; top: calc(100% + 0.25rem); z-index: 10; display: grid; gap: 0.75rem; min-width: 14rem; padding: 0.75rem 1rem; border: 1px solid var(--line); border-radius: 0.75rem; background: var(--panel); }
+.sound-panel label { display: grid; gap: 0.25rem; }
+.sound-panel input[type='range'] { padding: 0; border: 0; background: none; accent-color: var(--accent); }
+.sound-panel button[aria-checked='true'], .sound > button[aria-pressed='true'] { border-color: var(--accent); }
+.sound-panel p { margin: 0; }

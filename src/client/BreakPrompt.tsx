@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { sound } from './sound/engine';
 import { breakDue, loadSitting, noteBreakSeen } from './breaks';
 
 const CHECK_MS = 10_000;
@@ -11,6 +12,12 @@ export function BreakPrompt() {
     const timer = setInterval(() => setDue(breakDue(loadSitting(), Date.now())), CHECK_MS);
     return () => clearInterval(timer);
   }, []);
+
+  // The sound stays held while the prompt shows, so that a pause to rest is a quiet one.
+  useEffect(() => {
+    sound.hold('break', due);
+    return () => sound.hold('break', false);
+  }, [due]);
 
   if (!due) return null;
   return (
