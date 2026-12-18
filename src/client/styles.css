@@ -138,3 +138,4 @@ kbd { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 1.2rem; 
 .sound-panel label { display: grid; gap: 0.25rem; }
 .sound-panel input[type='range'] { padding: 0; border: 0; background: none; accent-color: var(--accent); }
 .sound-panel button[aria-checked='true'], .sound > button[aria-pressed='true'] { border-color: var(--accent); }
+.sound-panel p { margin: 0; }
